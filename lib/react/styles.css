@@ -1,0 +1,194 @@
+/*
+ * @handijitcom/domain-reminder: the reminder inbox, the reminder form and the settings panels.
+ * Every colour, space and type size is a token of @handijitcom/ui (--hd-*). Import once, after
+ * @handijitcom/ui/styles.css and @handijitcom/app-kit/styles.css.
+ */
+
+/* ---------------------------------------------------------------- Inbox */
+
+.hd-reminders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-3);
+  min-height: 0;
+  color: var(--hd-text);
+}
+
+.hd-reminders__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-2) var(--hd-space-3);
+}
+
+.hd-reminders__search {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.hd-reminders__error {
+  padding: var(--hd-space-2) var(--hd-space-3);
+  border: 1px solid var(--hd-danger-line);
+  border-radius: var(--hd-radius-sm);
+  background: var(--hd-danger-bg);
+  color: var(--hd-danger-fg);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-reminders__loading {
+  padding: var(--hd-space-6);
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+  text-align: center;
+}
+
+.hd-reminders__list {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-md);
+  background: var(--hd-bg-surface);
+  list-style: none;
+}
+
+/* A dense row: what and when on the left, the actions on the right; the edge tells urgency. */
+.hd-reminders__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hd-space-2) var(--hd-space-4);
+  padding: var(--hd-space-3) var(--hd-space-4);
+  border-inline-start: 3px solid transparent;
+}
+
+.hd-reminders__item + .hd-reminders__item {
+  border-top: 1px solid var(--hd-border);
+}
+
+.hd-reminders__item--info {
+  border-inline-start-color: transparent;
+}
+
+.hd-reminders__item--warning {
+  border-inline-start-color: var(--hd-border-strong);
+}
+
+.hd-reminders__item--critical {
+  border-inline-start-color: var(--hd-danger-line);
+}
+
+.hd-reminders__main {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.hd-reminders__title {
+  overflow: hidden;
+  font-size: var(--hd-type-small-size);
+  font-weight: var(--hd-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-reminders__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hd-space-1) var(--hd-space-2);
+  margin-top: var(--hd-space-1);
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-caption-size);
+  line-height: var(--hd-type-caption-line-height);
+}
+
+.hd-reminders__rule {
+  color: var(--hd-text-3);
+}
+
+.hd-reminders__note,
+.hd-reminders__status {
+  margin-top: var(--hd-space-1);
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-caption-size);
+  line-height: var(--hd-type-caption-line-height);
+}
+
+.hd-reminders__warning {
+  margin-top: var(--hd-space-1);
+  color: var(--hd-text);
+  font-size: var(--hd-type-caption-size);
+  line-height: var(--hd-type-caption-line-height);
+}
+
+.hd-reminders__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--hd-space-2);
+}
+
+.hd-reminders__more {
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- Form */
+
+.hd-reminder-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
+}
+
+.hd-reminder-form__when {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--hd-space-3);
+}
+
+.hd-reminder-form__error {
+  color: var(--hd-danger-fg);
+  font-size: var(--hd-type-small-size);
+}
+
+.hd-reminder-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--hd-space-2);
+}
+
+/* ---------------------------------------------------------------- Settings */
+
+.hd-reminder-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hd-space-4);
+}
+
+.hd-reminder-settings__rule + .hd-reminder-settings__rule {
+  border-top: 1px solid var(--hd-border);
+}
+
+.hd-reminder-settings__field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--hd-space-1);
+  min-width: 160px;
+}
+
+.hd-reminder-settings__error {
+  color: var(--hd-danger-fg);
+  font-size: var(--hd-type-caption-size);
+  line-height: var(--hd-type-caption-line-height);
+}
+
+.hd-reminder-settings__note {
+  margin: 0;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-caption-size);
+  line-height: var(--hd-type-caption-line-height);
+}

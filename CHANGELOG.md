@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+First release under the `@handijitcom` scope: previously `@handijit/domain-reminder` 0.4.2,
+unpublished and used by no program, so the owner's decisions of 12 December 2026 are taken here:
+English names, the `reminder_` prefix, the data contract's refusal codes, one schema step,
+`@handijitcom/ui` 3, the shared date and recurrence packages, and the service engine's revised
+`messaging` task part (E17, K-4). An archive build (with its archive peers) and this one were
+run side by side: about 137,000 random calls of the pure functions and 100 random scenarios of
+40–60 service calls on SQLite (ids canonicalized, names mapped) showed no difference; the
+digest's e-mail was removed after that comparison (Ek A).
+
+### Changed
+
+- **Renamed** to `@handijitcom/domain-reminder`; `Hatirlatma*` names are `Reminder*`
+  (`ReminderError`, `REMINDER_TEXTS`, `createReminderClient` …); tables `reminder_*`, module
+  `reminder`, ids `Id<"reminder.item">` …; built-in rules `reminder.task` and
+  `reminder.delayed`; stages `d<n>`, `overdue`, `threshold`; the e-mail channel `email`.
+- **One schema step** (`REMINDER_SCHEMA_VERSION` 1): `REMINDER_SCHEMA_SQL` and
+  `REMINDER_SCHEMA_STEPS`, the task type included.
+- **Refusals carry the data contract's codes** with the refusal in `details.reason`:
+  `INVALID`, `NOT_FOUND`, `WRONG_STATUS` (`taskClosed`), `BLOCKED` (`notOwn`), `CONFLICT`
+  (`taskAlreadyOpen`). `reminderError`, `REFUSAL_CODES` and `refusalOf` are exported.
+- **Repetitions** are `@handijitcom/recurrence` calendar rules; the package's own recurrence
+  code is gone. Calendar arithmetic and time zones come from `@handijitcom/date`.
+- **Phones leave as E.164**: an SMS or WhatsApp message's `to` and a delayed trigger's
+  recipient phone go through `@handijitcom/tr`'s `normalizePhone`; another number fails the
+  message (or the call) with its reason.
+- `Task.kind` is `string | null` (no longer optional).
+- ui 3: the "soon" badge is ink, the warning tokens ui 3 dropped are replaced.
+- Peers: app-kit ^1.0.0, data ^2.1.0, date ^1.0.0, recurrence ^1.0.0, tr ^1.1.0; for `/react`
+  ui ^3.20.0 and React 19.
+
+### Removed
+
+- The daily digest's e-mail (`digestRecipients`, `isEmail`, `Digest.subject` and `.text`,
+  their texts and the settings field): the service engine's Ek A ("dönemsel e-posta raporu").
+  The digest is a desktop notification only; `buildDigest` takes `{ texts }`.
+- The `program-tools` contract step, the Electron smoke test, the schema migration from
+  version 1 and the dead calendar helpers no entry shipped.
+
+### Fixed
+
+- **Cancel saved the form.** ui 3's `Button` is a submit button unless told otherwise, so
+  Cancel in the own reminder form and in the new task form submitted what was typed. Both are
+  `type="button"` now.
