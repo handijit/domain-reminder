@@ -3,6 +3,7 @@
 // @handijitcom/data's context. It reaches the pure entry by its published name; the connection
 // is injected.
 export {
+  REMINDER_MODULE,
   migrateReminderSchema,
   REMINDER_SCHEMA_SQL,
   REMINDER_SCHEMA_STEPS,

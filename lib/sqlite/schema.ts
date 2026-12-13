@@ -6,6 +6,8 @@ import {
 } from "@handijitcom/data/sqlite";
 import type { SqlConnection, Transaction } from "@handijitcom/data/sqlite";
 
+import { REMINDER_TABLES } from "./tables";
+
 /**
  * The reminder tables (ORTAK §2, §3; declared in `REMINDER_TABLES`), in one schema step.
  *
@@ -174,8 +176,23 @@ const migrateReminderSchema = (
     ...(transaction === undefined ? {} : { transaction }),
   });
 
+/**
+ * The module as an engine's migration chain takes it (`@handijitcom/engine-kit`'s
+ * `defineEngineModule`, ORTAK §8): every engine declares it from here, so its name, layer, tables
+ * and steps never drift between engines. It references no other module's tables (`after` is
+ * empty).
+ */
+const REMINDER_MODULE = Object.freeze({
+  name: "reminder",
+  layer: "domain",
+  tables: Object.freeze(Object.values(REMINDER_TABLES)),
+  steps: REMINDER_SCHEMA_STEPS,
+  after: Object.freeze([]),
+} as const);
+
 export type { ReminderMigrateOptions };
 export {
+  REMINDER_MODULE,
   REMINDER_SCHEMA_SQL,
   REMINDER_SCHEMA_STEPS,
   REMINDER_SCHEMA_VERSION,

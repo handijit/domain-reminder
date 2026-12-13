@@ -82,6 +82,10 @@ const client = createReminderClient(ipcInvoke(ipcRenderer, "reminder"));
 <TaskPanel api={client} target={{ type: "workorder.work_order", id }} />;
 ```
 
+For an engine's migration chain, `REMINDER_MODULE` (same entry) declares the module as
+`@handijitcom/engine-kit`'s `defineEngineModule` takes it: `reminder`, layer `domain`, its tables
+and steps, nothing before it but `data` and `enginekit`.
+
 ## Entries
 
 | Entry                          | Runs in          | Holds                                                                                                                        | Peers it needs                      |

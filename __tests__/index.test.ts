@@ -55,6 +55,7 @@ describe("entries", () => {
     expect(pure.DELAYED_RULE_ID).toBe("reminder.delayed");
     expect(Object.keys(sqlite).sort()).toEqual(
       [
+        "REMINDER_MODULE",
         "REMINDER_SCHEMA_SQL",
         "REMINDER_SCHEMA_STEPS",
         "REMINDER_SCHEMA_VERSION",
