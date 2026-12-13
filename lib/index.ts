@@ -75,6 +75,12 @@ export type {
   RunReport,
   TaskRuleOptions,
 } from "./shared/service/reminder-service";
+export { createTaskService } from "./shared/service/task-service";
+export type {
+  TaskService,
+  TaskServiceOptions,
+  TaskStore,
+} from "./shared/service/task-service";
 export {
   assertSettingsPatch,
   DEFAULT_SETTINGS,

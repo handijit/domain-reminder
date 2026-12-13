@@ -91,7 +91,7 @@ and steps, nothing before it but `data` and `enginekit`.
 | Entry                          | Runs in          | Holds                                                                                                                        | Peers it needs                      |
 | ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | `@handijitcom/domain-reminder` | every process    | types, texts, `ReminderError`, the rule engine, the inbox decisions, the digest, `createReminderService`, client, dispatcher | app-kit, data, date, recurrence, tr |
-| `/sqlite`                      | the data process | `REMINDER_TABLES`, `REMINDER_SCHEMA_SQL`, `migrateReminderSchema`, `createSqliteReminderStore`                               | data                                |
+| `/sqlite`                      | the data process | `REMINDER_TABLES`, `REMINDER_SCHEMA_SQL`, `migrateReminderSchema`, `createSqliteReminderStore`, `createTaskService`          | data                                |
 | `/electron`                    | main             | `createElectronNotifier` (Electron's `Notification` passed in)                                                               | —                                   |
 | `/react`                       | the renderer     | `ReminderPanel`, `TaskPanel`, `ReminderForm`, `ReminderRuleSettings`, `ReminderGeneralSettings`, `ReminderTextsProvider`     | app-kit, data, date, ui, react      |
 | `/testing`                     | tests            | `createMemoryReminderStore`, `createFakeClock`, `createFakeNotifier`, `createFakeSender`                                     | data                                |
@@ -111,7 +111,11 @@ and steps, nothing before it but `data` and `enginekit`.
   time zone (ORTAK §5).
 - **Tasks.** `completeTask` of a type with `resultNoteRequired` needs a note (also marking its
   reminder done); cancelling needs none. `singleOpen` keeps one open task of the type per
-  record (`CONFLICT`, the open task's id in `details.taskId`).
+  record (`CONFLICT`, the open task's id in `details.taskId`). The service answers with
+  promises (its store may sit behind IPC); an engine that writes tasks inside its own SQLite
+  transaction uses `createTaskService` from `/sqlite` instead: the same task methods and rules,
+  answered synchronously over `createSqliteReminderStore`. The task rule's reminders follow on
+  the reminder service's next run (`onChange` tells when to run it).
 - **Delayed triggers.** `schedule({ topic, key, delayMinutes })` keeps a trigger on this
   computer; the first run after its wait hands it to the `gate` (outside the write lock) and
   closes its row; `cancelScheduled` drops one that has not fired.

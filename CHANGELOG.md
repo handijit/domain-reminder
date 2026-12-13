@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- `createTaskService` (from `/sqlite`, also the pure entry): the reminder service's task
+  methods answered synchronously over a synchronous store, for an engine that writes tasks
+  inside its own SQLite transaction. The same rules (checked fields, a kind's result note, one
+  open task per record, the version read, the same refusals); `onChange` after each write. The
+  reminder service stays asynchronous because its store may live in another process.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

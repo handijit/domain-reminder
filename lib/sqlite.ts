@@ -14,3 +14,9 @@ export type { ReminderMigrateOptions } from "./sqlite/schema";
 export { createSqliteReminderStore } from "./sqlite/sqlite-reminder-store";
 export type { SqliteReminderStoreOptions } from "./sqlite/sqlite-reminder-store";
 export { REMINDER_TABLES } from "./sqlite/tables";
+// The synchronous task service, for an engine that writes tasks inside its own transaction.
+export { createTaskService } from "@handijitcom/domain-reminder";
+export type {
+  TaskService,
+  TaskServiceOptions,
+} from "@handijitcom/domain-reminder";

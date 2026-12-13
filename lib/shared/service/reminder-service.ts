@@ -1,5 +1,5 @@
 import { DEFAULT_TIME_ZONE, fillText, mergeTexts } from "@handijitcom/app-kit";
-import { isCalendarDate, isInstant, newId, nowUtc } from "@handijitcom/data";
+import { isInstant, newId, nowUtc } from "@handijitcom/data";
 import { addDays, daysBetween } from "@handijitcom/date";
 import { nextOccurrence, parseRule } from "@handijitcom/recurrence";
 import type { CalendarRule } from "@handijitcom/recurrence";
@@ -56,8 +56,6 @@ import { buildDigest } from "../digest/digest";
 import { evaluateRule, OVERDUE_STAGE } from "../engine/evaluate";
 import { reconcileManuals, reconcileRule } from "../engine/reconcile";
 import { graver } from "../engine/severity";
-import { reminderError } from "../errors/reminder-error";
-import type { ReminderRefusal } from "../errors/reminder-error";
 import { dueLabel } from "../inbox/due-label";
 import { isTaskKind, normalizeTaskQuery } from "../inbox/query";
 import { defineReminderRules, isOffsetList, ruleView } from "../rules/rules";
@@ -69,6 +67,7 @@ import type {
 import { REMINDER_TEXTS } from "../texts/reminder.texts";
 import { clockAt, endOfDay, instantAt, later, todayAt } from "../time/time";
 import { isBlank, isReminderTarget } from "../validation/target";
+import { createTaskRules } from "./task-rules";
 
 /** Where the service reports a failed source, notifier or sender. Default: silent. */
 type ReminderLogger = {
@@ -260,7 +259,6 @@ const STATE = {
   digestDay: "digest-day",
   purgeDay: "purge-day",
 } as const;
-const MAX_TEXT = 2000;
 const MAX_TRIGGER_KEY = 200;
 const MAX_DELAY_MINUTES = 43_200;
 const MINUTE_MS = 60_000;
@@ -383,20 +381,13 @@ const createReminderService = ({
     );
   }
   const byId = new Map(rules.map((rule) => [rule.id, rule]));
-  const kinds = new Map<string, TaskKindDefinition>();
-  for (const kind of taskKinds) {
-    if (!isTaskKind(kind.id)) {
-      throw new RangeError(
-        `createReminderService: a task kind id must be lower-case letters, digits, ".", "-" and "_" (at most 64), received ${JSON.stringify(kind.id)}`
-      );
-    }
-    if (kinds.has(kind.id)) {
-      throw new RangeError(
-        `createReminderService: two task kinds have the id ${kind.id}`
-      );
-    }
-    kinds.set(kind.id, kind);
-  }
+  const taskRules = createTaskRules({
+    texts,
+    taskKinds,
+    actor,
+    caller: "createReminderService",
+  });
+  const { assertTitle, assertTarget, textOf } = taskRules;
   const lock = createLock();
   const runLock = createLock();
   /** The delayed triggers' rows the gate has now (see `fireTriggers`). */
@@ -405,17 +396,7 @@ const createReminderService = ({
   let lastEvaluation: { day: string; at: number } | null = null;
 
   const today = (now: string): string => todayAt(now, timeZone);
-  const refuse = (
-    reason: ReminderRefusal,
-    field?: string
-  ): ReturnType<typeof reminderError> =>
-    reminderError(
-      texts,
-      reason,
-      field === undefined
-        ? {}
-        : { fields: [{ field, message: texts.errors[reason] }] }
-    );
+  const { refuse } = taskRules;
 
   const emit = (): void => {
     for (const listener of listeners) {
@@ -1014,32 +995,10 @@ const createReminderService = ({
 
   // ---------------------------------------------------------------- validation
 
-  const assertTitle = (title: unknown): string => {
-    if (typeof title !== "string" || title.trim() === "") {
-      throw refuse("titleRequired", "title");
-    }
-    return title.trim().slice(0, MAX_TEXT);
-  };
-
   const assertDue = (dueAt: unknown): string => {
     if (!isInstant(dueAt)) throw refuse("dueRequired", "dueAt");
     return dueAt;
   };
-
-  const assertTarget = (target: unknown): ReminderTarget | null => {
-    if (target === undefined || target === null) return null;
-    if (!isReminderTarget(target)) throw refuse("invalidTarget", "target");
-    return { type: target.type, id: target.id };
-  };
-
-  const assertDueDate = (dueDate: unknown): string | null => {
-    if (dueDate === undefined || dueDate === null) return null;
-    if (!isCalendarDate(dueDate)) throw refuse("invalidDate", "dueDate");
-    return dueDate;
-  };
-
-  const textOf = (value: unknown): string =>
-    typeof value === "string" ? value.trim().slice(0, MAX_TEXT) : "";
 
   const recurrenceOf = (
     repeat: OwnRepeat | CalendarRule | null | undefined,
@@ -1156,7 +1115,7 @@ const createReminderService = ({
       if (row.ruleId === TASK_RULE_ID) {
         const task = await store.getTask(row.key as TaskId);
         if (task !== null && task.status === "open") {
-          assertResultNote(task, "");
+          taskRules.assertResultNote(task, "");
           return update(id, closed, {
             tasks: [
               {
@@ -1302,24 +1261,6 @@ const createReminderService = ({
 
   // ---------------------------------------------------------------- tasks
 
-  const assertKind = (kind: unknown): string | null => {
-    if (kind === undefined || kind === null) return null;
-    if (typeof kind === "string" && kind.trim() === "") return null;
-    if (!isTaskKind(kind)) throw refuse("invalidKind", "kind");
-    return kind;
-  };
-
-  /** Refuses to complete a task whose type needs a result note without one. */
-  const assertResultNote = (task: Pick<Task, "kind">, note: string): void => {
-    if (
-      note === "" &&
-      typeof task.kind === "string" &&
-      kinds.get(task.kind)?.resultNoteRequired === true
-    ) {
-      throw refuse("resultNoteRequired", "resultNote");
-    }
-  };
-
   /**
    * Refuses an open task of a one-open-per-record type next to another open one of the type on
    * the same record (tasks about no record count as one record).
@@ -1327,26 +1268,9 @@ const createReminderService = ({
   const assertSingleOpen = async (
     task: Pick<Task, "kind" | "target"> & { id?: TaskId }
   ): Promise<void> => {
-    if (
-      typeof task.kind !== "string" ||
-      kinds.get(task.kind)?.singleOpen !== true
-    ) {
-      return;
-    }
-    const open = await store.tasks({
-      status: "open",
-      kind: task.kind,
-      ...(task.target === null
-        ? { withoutTarget: true }
-        : { target: task.target }),
-      limit: 2,
-    });
-    const other = open.items.find((item) => item.id !== task.id);
-    if (other !== undefined) {
-      throw reminderError(texts, "taskAlreadyOpen", {
-        fields: [{ field: "kind", message: texts.errors.taskAlreadyOpen }],
-        details: { taskId: other.id },
-      });
+    const query = taskRules.openQuery(task);
+    if (query !== null) {
+      taskRules.assertNoOtherOpen(task.id, await store.tasks(query));
     }
   };
 
@@ -1377,22 +1301,7 @@ const createReminderService = ({
   const addTask = async (input: TaskInput): Promise<Task> => {
     const id = newId<"reminder.task">();
     await lock(async () => {
-      const values: TaskFields & { kind: string | null } = {
-        title: assertTitle(input.title),
-        description: textOf(input.description),
-        kind: assertKind(input.kind),
-        target: assertTarget(input.target),
-        assigneeUserId:
-          typeof input.assigneeUserId === "string" &&
-          input.assigneeUserId !== ""
-            ? input.assigneeUserId
-            : null,
-        dueDate: assertDueDate(input.dueDate),
-        status: "open",
-        resultNote: "",
-        closedAt: null,
-        createdBy: actor(),
-      };
+      const values = taskRules.newTask(input);
       await assertSingleOpen(values);
       await store.apply({ tasks: [{ op: "insert", id, values }] });
     });
@@ -1406,20 +1315,7 @@ const createReminderService = ({
     version: number,
     change: TaskPatch
   ): Promise<Task> => {
-    const patch: Partial<TaskFields> = {};
-    if (change.title !== undefined) patch.title = assertTitle(change.title);
-    if (change.description !== undefined) {
-      patch.description = textOf(change.description);
-    }
-    if (change.kind !== undefined) patch.kind = assertKind(change.kind);
-    if (change.target !== undefined) patch.target = assertTarget(change.target);
-    if (change.assigneeUserId !== undefined) {
-      patch.assigneeUserId =
-        change.assigneeUserId === "" ? null : change.assigneeUserId;
-    }
-    if (change.dueDate !== undefined) {
-      patch.dueDate = assertDueDate(change.dueDate);
-    }
+    const patch = taskRules.taskPatch(change);
     return taskWrite(id, version, patch, {
       check:
         patch.kind === undefined && patch.target === undefined
@@ -1444,7 +1340,7 @@ const createReminderService = ({
         status === "done"
           ? {
               check: (task) => {
-                assertResultNote(task, note);
+                taskRules.assertResultNote(task, note);
               },
             }
           : {}

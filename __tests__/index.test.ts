@@ -27,6 +27,7 @@ describe("entries", () => {
         "createReminderClient",
         "createReminderDispatcher",
         "createReminderService",
+        "createTaskService",
         "dateStage",
         "decidedStatus",
         "defineReminderRules",
@@ -61,6 +62,7 @@ describe("entries", () => {
         "REMINDER_SCHEMA_VERSION",
         "REMINDER_TABLES",
         "createSqliteReminderStore",
+        "createTaskService",
         "migrateReminderSchema",
         "reminderSchemaVersion",
       ].sort()
