@@ -376,12 +376,12 @@ const TaskPanel = ({
                 : days < 0
                   ? "danger"
                   : days <= 1
-                    ? "ink"
+                    ? "warning"
                     : "neutral";
             return (
               <li
                 key={task.id}
-                className={`hd-reminders__item hd-reminders__item--${tone === "danger" ? "critical" : tone === "ink" ? "warning" : "info"}`}
+                className={`hd-reminders__item hd-reminders__item--${tone === "danger" ? "critical" : tone === "warning" ? "warning" : "info"}`}
               >
                 <div className="hd-reminders__main">
                   <div className="hd-reminders__title">{task.title}</div>

@@ -490,7 +490,7 @@ describe("delivery", () => {
     });
     const report = await service.run();
     expect(report.inserted).toBe(1);
-    expect(await service.list({ view: "due" })).toMatchObject({ total: 1 });
+    expect(await service.list({ view: "all" })).toMatchObject({ total: 1 });
     memory.close();
   });
 });

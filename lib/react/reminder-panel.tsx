@@ -71,7 +71,7 @@ const VIEWS: readonly PanelView[] = ["due", "upcoming", "snoozed", "closed"];
 
 const TONE: Record<Reminder["severity"], BadgeTone> = {
   info: "neutral",
-  warning: "ink",
+  warning: "warning",
   critical: "danger",
 };
 
