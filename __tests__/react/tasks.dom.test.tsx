@@ -9,7 +9,7 @@ import { id, setup } from "../support/setup";
 const NOW = () => "2026-11-12T07:00:00.000Z";
 
 describe("TaskPanel", () => {
-  test("adds, completes with a result note (E17), cancels, reopens and opens", async () => {
+  test("adds, completes with a result note, cancels, reopens and opens", async () => {
     const { service } = setup({
       rules: [],
       taskKinds: [{ id: "feedback.complaint", resultNoteRequired: true }],

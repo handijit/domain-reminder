@@ -47,7 +47,7 @@ type TaskServiceOptions = {
 /**
  * The tasks of the reminder service, answered synchronously, for an engine that writes them
  * inside its own SQLite transaction. The same rules: checked fields, a kind's result note on
- * completion (E17), one open task per record for a one-open kind (G13), the version read
+ * completion, one open task per record for a one-open kind, the version read
  * (data's `VERSION_CONFLICT`), the same refusals.
  */
 type TaskService = {

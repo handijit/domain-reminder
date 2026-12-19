@@ -9,7 +9,7 @@ Reminders and tasks for Han Dijit's desktop programs (the service engine's `mess
 part and the reminder lists of `recall`): a **rule engine** for date, threshold and recurring
 rules fed by the program's own queries, the user's **decisions** (done, snoozed, a note) and
 **own reminders** as synced records, **tasks** with a type, an assignee, a due date and a
-**result note required by type** (E17), one open task per record and type, an inbox
+**result note required by type**, one open task per record and type, an inbox
 rebuilt on every computer, grouped **desktop notifications**, a **daily digest** on the desktop, SQLite tables
 and React panels built from `@handijitcom/ui`. Offline, no server.
 

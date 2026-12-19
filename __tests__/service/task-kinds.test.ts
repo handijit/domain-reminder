@@ -20,7 +20,7 @@ const lead = (n: number): ReminderTarget => ({
 const withKinds = (options: Parameters<typeof setup>[0] = {}) =>
   setup({ rules: [], taskKinds: KINDS, ...options });
 
-describe("task kinds (E17, G13)", () => {
+describe("task kinds (result note, one open task per record)", () => {
   test("a task keeps its kind; blank is none and a malformed kind is refused", async () => {
     const { service } = withKinds();
     const typed = await service.addTask({ title: "Ara", kind: "lead.call" });

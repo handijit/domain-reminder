@@ -688,7 +688,7 @@ describe("queries, settings, references", () => {
     expect(() => assertSettingsPatch({ digestTime: "9:00" })).toThrow(
       /invalid digestTime/
     );
-    // The digest is mailed nowhere (Ek A): a recipients setting is refused, a stored one dropped.
+    // The digest is mailed nowhere: a recipients setting is refused, a stored one dropped.
     expect(() =>
       assertSettingsPatch({ digestRecipients: ["a@b.co"] } as never)
     ).toThrow(/unknown setting/);

@@ -186,7 +186,7 @@ describe("settings", () => {
     fireEvent.change(digestTime, { target: { value: "06:00" } });
     fireEvent.blur(digestTime);
     expect(onChange).toHaveBeenLastCalledWith({ digestTime: "06:00" });
-    // Ek A: no e-mail addresses for the digest.
+    // The digest is not mailed: no e-mail addresses for it.
     expect(screen.queryByText(/e-posta/i)).toBeNull();
     view.rerender(
       <ReminderGeneralSettings

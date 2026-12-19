@@ -38,8 +38,8 @@ type TaskRules = {
 
 /**
  * The task rules both task services keep (the reminder service's promises and the synchronous
- * one of `/sqlite`): the fields' checks, the kinds' result note (E17) and one open task per
- * record (G13). Throws `RangeError` for a malformed or repeated kind; `caller` names the
+ * one of `/sqlite`): the fields' checks, the kinds' result note and one open task per
+ * record. Throws `RangeError` for a malformed or repeated kind; `caller` names the
  * service in that message.
  */
 const createTaskRules = ({

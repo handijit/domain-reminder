@@ -99,14 +99,13 @@ type TaskPage = {
 
 /**
  * The rules of one task type, given to the service by the engine:
- * - `resultNoteRequired`: completing a task of this type needs a result note (a complaint, a
- *   satisfaction call; the service engine's E17); `completeTask` without one, and marking its
- *   reminder done, are refused (`INVALID`, reason `resultNoteRequired`). Cancelling is not
- *   completing and needs none.
+ * - `resultNoteRequired`: completing a task of this type needs a result note; `completeTask`
+ *   without one, and marking its reminder done, are refused (`INVALID`, reason
+ *   `resultNoteRequired`). Cancelling is not completing and needs none.
  * - `singleOpen`: at most one open task of this type per record (an unanswered approval's
- *   reminder, K-4): adding a second, reopening one, or moving one onto a record that has an
- *   open task of the type is refused (`CONFLICT`, reason `taskAlreadyOpen`, the open task's id
- *   in `details.taskId`). Tasks about no record count as one record.
+ *   reminder in the service engine): adding a second, reopening one, or moving one onto a record
+ *   that has an open task of the type is refused (`CONFLICT`, reason `taskAlreadyOpen`, the open
+ *   task's id in `details.taskId`). Tasks about no record count as one record.
  */
 type TaskKindDefinition = {
   /** The type's key (`feedback.call`): lower-case letters, digits, `.`, `-`, `_`; at most 64. */

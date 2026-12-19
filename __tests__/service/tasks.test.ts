@@ -101,7 +101,7 @@ describe("tasks", () => {
     expect((await service.listTasks({ status: "all" })).total).toBe(0);
   });
 
-  test("the result note is required for a typed task (E17), cancelling needs none", async () => {
+  test("the result note is required for a typed task, cancelling needs none", async () => {
     const { service, idOf } = setup({
       rules: [],
       tasks: true,
