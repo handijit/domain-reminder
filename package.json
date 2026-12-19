@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-reminder",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Reminders and tasks for Han Dijit desktop programs: date, threshold and recurring rules over the program's own queries, synced decisions and own reminders, typed tasks with an assignee, a due date and a required result note, delayed triggers, a daily desktop digest, reminder_ tables on SQLite, an Electron notifier and React panels. Offline.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
@@ -141,7 +141,7 @@
     "handijit"
   ],
   "peerDependencies": {
-    "@handijitcom/app-kit": "^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0",
+    "@handijitcom/app-kit": "^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0",
     "@handijitcom/data": "^2.1.0",
     "@handijitcom/date": "^1.0.0",
     "@handijitcom/recurrence": "^1.0.0",
