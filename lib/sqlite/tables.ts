@@ -16,10 +16,9 @@ const rule = defineTable({
     enabled: { type: "boolean", nullable: true, specName: "acik" },
     offsets: { type: "json", nullable: true, specName: "gun_listesi" },
     desktop: { type: "boolean", nullable: true, specName: "masaustu" },
-    outbound: { type: "boolean", nullable: true, specName: "mesaj" },
   },
   description:
-    "The user's settings of one of the program's rules (on, days before, desktop, message); null keeps the program's default.",
+    "The user's settings of one of the program's rules (on, days before, desktop); null keeps the program's default.",
 });
 
 const decision = defineTable({
@@ -118,13 +117,9 @@ const item = defineTable({
     snoozed_until: { type: "instant", nullable: true },
     notified_stage: { type: "text", nullable: true },
     notified_at: { type: "instant", nullable: true },
-    outbound_stage: { type: "text", nullable: true },
-    outbound_status: { type: "text", nullable: true },
-    outbound_error: { type: "text", nullable: true },
     target_type: { type: "text", nullable: true },
     target_id: { type: "text", nullable: true },
     recurrence: { type: "json", nullable: true },
-    data: { type: "json" },
     created_at: { type: "instant" },
     updated_at: { type: "instant" },
     closed_at: { type: "instant", nullable: true },

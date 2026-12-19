@@ -82,7 +82,7 @@ describe("ReminderPanel", () => {
     expect(await screen.findByText(T.noMatch)).toBeTruthy();
   });
 
-  test("a resolved row, an outbound error, failed loads and refused actions", async () => {
+  test("a resolved row, failed loads and refused actions", async () => {
     const page = {
       items: [
         {
@@ -102,12 +102,8 @@ describe("ReminderPanel", () => {
           snoozedUntil: null,
           notifiedStage: null,
           notifiedAt: null,
-          outboundStage: null,
-          outboundStatus: "failed",
-          outboundError: "Gönderilemedi",
           target: null,
           recurrence: null,
-          data: {},
           createdAt: NOW(),
           updatedAt: NOW(),
           closedAt: NOW(),
@@ -129,12 +125,8 @@ describe("ReminderPanel", () => {
           snoozedUntil: null,
           notifiedStage: null,
           notifiedAt: null,
-          outboundStage: null,
-          outboundStatus: null,
-          outboundError: null,
           target: { type: "a.b", id: id(3) },
           recurrence: null,
-          data: {},
           createdAt: NOW(),
           updatedAt: NOW(),
           closedAt: null,
@@ -171,8 +163,7 @@ describe("ReminderPanel", () => {
     expect(await screen.findByText(T.loadFailed)).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Bir daha" }));
-    expect(await screen.findByText("Gönderilemedi")).toBeTruthy();
-    expect(screen.getByText(T.resolved)).toBeTruthy();
+    expect(await screen.findByText(T.resolved)).toBeTruthy();
     expect(screen.queryByRole("button", { name: T.open })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: T.done }));
     expect((await screen.findByRole("alert")).textContent).toBe("Olmaz");

@@ -1,9 +1,6 @@
 import type {
-  OutboundMessage,
-  OutboundResult,
   ReminderNotification,
   ReminderNotifier,
-  ReminderSender,
 } from "@handijitcom/domain-reminder";
 
 /** A notifier that records what it was asked to show. */
@@ -11,13 +8,6 @@ type FakeNotifier = ReminderNotifier & {
   readonly shown: ReminderNotification[];
   /** Makes the next calls throw (a notification system that is off). */
   fail: (error: Error | null) => void;
-};
-
-/** A sender that records the messages and answers as told. */
-type FakeSender = ReminderSender & {
-  readonly sent: OutboundMessage[];
-  /** What the next sends answer (default `{ status: "queued" }`), or an error to throw. */
-  answer: (result: OutboundResult | Error) => void;
 };
 
 /** A notifier for tests: `shown` holds every notification in order. */
@@ -32,30 +22,6 @@ const createFakeNotifier = (): FakeNotifier => {
     notify: (notification) => {
       if (failure !== null) throw failure;
       shown.push(structuredClone(notification));
-    },
-  };
-};
-
-/**
- * A sender for tests, standing in for the program's message add-on: like a queue, it records a
- * message once per idempotency key and answers the same for a repeat.
- */
-const createFakeSender = (): FakeSender => {
-  const sent: OutboundMessage[] = [];
-  let next: OutboundResult | Error = { status: "queued" };
-  return {
-    sent,
-    answer: (result) => {
-      next = result;
-    },
-    send: (message) => {
-      if (next instanceof Error) throw next;
-      if (
-        !sent.some((item) => item.idempotencyKey === message.idempotencyKey)
-      ) {
-        sent.push(structuredClone(message));
-      }
-      return next;
     },
   };
 };
@@ -92,5 +58,5 @@ const createFakeClock = (start: number | string): FakeClock => {
   };
 };
 
-export type { FakeClock, FakeNotifier, FakeSender };
-export { createFakeClock, createFakeNotifier, createFakeSender };
+export type { FakeClock, FakeNotifier };
+export { createFakeClock, createFakeNotifier };

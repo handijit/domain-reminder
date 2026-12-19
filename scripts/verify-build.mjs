@@ -13,7 +13,6 @@ const ALLOWED = {
     "@handijitcom/data",
     "@handijitcom/date",
     "@handijitcom/recurrence",
-    "@handijitcom/tr",
   ],
   sqlite: [SELF, "@handijitcom/data", "@handijitcom/data/sqlite"],
   electron: [],

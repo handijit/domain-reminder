@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { createReminderService, ruleView, TASK_RULE_ID } from "../../lib/index";
+import { createReminderService, TASK_RULE_ID } from "../../lib/index";
 import { createMemoryReminderStore } from "../../lib/testing";
 import { id, setup } from "../support/setup";
 
@@ -136,18 +136,6 @@ describe("tasks", () => {
       kind: "feedback.complaint",
     });
     expect((await service.cancelTask(call.id, 1)).status).toBe("cancelled");
-  });
-
-  test("a rule that can send is off until the user turns it on", () => {
-    expect(
-      ruleView({
-        id: "a",
-        title: "A",
-        kind: "date",
-        source: "s",
-        compose: () => null,
-      }).outbound
-    ).toBe(false);
   });
 
   test("the defaults: no logger, no clock, the default time zone", async () => {

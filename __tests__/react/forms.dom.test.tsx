@@ -101,7 +101,6 @@ describe("settings", () => {
         kind: "date",
         source: "s",
         offsets: [30, 7],
-        compose: () => null,
       }),
       ruleView({ id: "b", title: "Kritik", kind: "threshold", source: "s" }),
       ruleView({
@@ -144,10 +143,6 @@ describe("settings", () => {
       screen.getAllByRole("switch", { name: T.ruleDesktop })[0] as HTMLElement
     );
     expect(onChange).toHaveBeenLastCalledWith("a", { desktop: false });
-    fireEvent.click(
-      screen.getByRole("switch", { name: new RegExp(T.ruleOutbound) })
-    );
-    expect(onChange).toHaveBeenLastCalledWith("a", { outbound: true });
     const days = screen.getAllByRole("textbox", {
       name: T.ruleDays,
     })[0] as HTMLInputElement;

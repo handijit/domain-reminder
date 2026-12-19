@@ -2,11 +2,7 @@ import { isCalendarDate } from "@handijitcom/data";
 import { addDays, daysBetween } from "@handijitcom/date";
 import { nextOccurrence, previousOccurrence } from "@handijitcom/recurrence";
 
-import type {
-  ReminderData,
-  ReminderTarget,
-  Severity,
-} from "../../types/reminder";
+import type { ReminderTarget, Severity } from "../../types/reminder";
 import type { ReminderCandidate, RuleView } from "../../types/rule";
 import { instantAt } from "../time/time";
 import { isReminderTarget } from "../validation/target";
@@ -68,7 +64,6 @@ type EvaluatedReminder = {
   /** Its order in a list (ISO 8601 UTC). */
   sortAt: string;
   target: ReminderTarget | null;
-  data: ReminderData;
 };
 
 /**
@@ -115,13 +110,6 @@ const recurringCandidates = (
         },
       ];
 };
-
-const dataOf = (candidate: ReminderCandidate): ReminderData => ({
-  ...(candidate.recipient === undefined
-    ? {}
-    : { recipient: candidate.recipient }),
-  ...(candidate.vars === undefined ? {} : { vars: candidate.vars }),
-});
 
 const assertCandidate = (
   rule: RuleView,
@@ -178,7 +166,6 @@ const evaluateRule = (
       title: candidate.title.trim(),
       detail: candidate.detail?.trim() ?? "",
       target: candidate.target ?? null,
-      data: dataOf(candidate),
     };
     if (rule.kind === "threshold") {
       result.push({

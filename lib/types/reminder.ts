@@ -1,7 +1,6 @@
 import type { CalendarRule } from "@handijitcom/recurrence";
 
 import type { ReminderId } from "./ids";
-import type { OutboundRecipient } from "./outbound";
 
 /** How much a reminder matters: `critical` is past due, `warning` is due today or tomorrow. */
 type Severity = "info" | "warning" | "critical";
@@ -16,9 +15,6 @@ type Severity = "info" | "warning" | "critical";
  */
 type ReminderStatus = "open" | "snoozed" | "done" | "resolved";
 
-/** What an outbound message for a reminder came to. */
-type OutboundStatus = "queued" | "sent" | "skipped" | "failed";
-
 /**
  * The record a reminder or a task is about, as a polymorphic reference (ORTAK §2): `type` is
  * `<short name>.<entity>` (`party.account`, `workorder.work_order`, `stock.lot`), lower-case
@@ -28,14 +24,6 @@ type OutboundStatus = "queued" | "sent" | "skipped" | "failed";
 type ReminderTarget = {
   type: string;
   id: string;
-};
-
-/** What a rule's candidate carries along for an outbound message, kept with the reminder. */
-type ReminderData = {
-  /** Who an outbound message goes to (the program's customer, a supplier). */
-  recipient?: OutboundRecipient;
-  /** Values for the message template. */
-  vars?: Readonly<Record<string, string | number>>;
 };
 
 /**
@@ -71,15 +59,9 @@ type Reminder = {
   /** The stage the desktop notification was shown for on this computer (null: not yet). */
   notifiedStage: string | null;
   notifiedAt: string | null;
-  /** The stage an outbound message was handed over for on this computer (null: not yet). */
-  outboundStage: string | null;
-  outboundStatus: OutboundStatus | null;
-  /** Why the outbound message was skipped or failed, in the user's words. */
-  outboundError: string | null;
   target: ReminderTarget | null;
   /** The repetition of the user's own reminder (`@handijitcom/recurrence`); null for once. */
   recurrence: CalendarRule | null;
-  data: ReminderData;
   createdAt: string;
   updatedAt: string;
   /** When it was done or resolved; null while open or snoozed. */
@@ -125,10 +107,8 @@ type ReminderCounts = {
 };
 
 export type {
-  OutboundStatus,
   Reminder,
   ReminderCounts,
-  ReminderData,
   ReminderPage,
   ReminderQuery,
   ReminderStatus,

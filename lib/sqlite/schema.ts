@@ -32,8 +32,7 @@ CREATE TABLE reminder_rule (
   rule_id TEXT NOT NULL,
   enabled INTEGER CHECK (enabled IN (0, 1)),
   offsets TEXT,
-  desktop INTEGER CHECK (desktop IN (0, 1)),
-  outbound INTEGER CHECK (outbound IN (0, 1))
+  desktop INTEGER CHECK (desktop IN (0, 1))
 );
 CREATE UNIQUE INDEX reminder_rule_rule_idx ON reminder_rule (rule_id)
   WHERE deleted_at IS NULL;
@@ -116,14 +115,9 @@ CREATE TABLE reminder_item (
   snoozed_until TEXT,
   notified_stage TEXT,
   notified_at TEXT,
-  outbound_stage TEXT,
-  outbound_status TEXT
-    CHECK (outbound_status IS NULL OR outbound_status IN ('queued', 'sent', 'skipped', 'failed')),
-  outbound_error TEXT,
   target_type TEXT,
   target_id TEXT,
   recurrence TEXT,
-  data TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   closed_at TEXT,

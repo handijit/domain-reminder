@@ -1,7 +1,6 @@
 import type { CalendarRule } from "@handijitcom/recurrence";
 
-import type { OutboundDraft, OutboundRecipient } from "./outbound";
-import type { Reminder, ReminderTarget, Severity } from "./reminder";
+import type { ReminderTarget, Severity } from "./reminder";
 
 /**
  * One thing a rule's source found: a lot that expires, an account whose payment is due, a
@@ -16,10 +15,6 @@ type ReminderCandidate = {
   dueDay?: string;
   /** The record it is about (`party.account` and its id), for the program's "open" action. */
   target?: ReminderTarget;
-  /** Who an outbound message goes to. */
-  recipient?: OutboundRecipient;
-  /** Values for the message template. */
-  vars?: Readonly<Record<string, string | number>>;
   /** A severity of its own, raised further when due soon or overdue. Default: the rule's. */
   severity?: Severity;
 };
@@ -47,14 +42,6 @@ type SourceContext = {
 type ReminderSource = (
   context: SourceContext
 ) => readonly ReminderCandidate[] | Promise<readonly ReminderCandidate[]>;
-
-/** What a rule's `compose` is given. */
-type ComposeContext = {
-  reminder: Reminder;
-  /** Days from today to the due day (negative: overdue); null when there is no due day. */
-  daysLeft: number | null;
-  rule: RuleView;
-};
 
 /**
  * A rule the program defines (the engine or its sector pack); the user may switch it off and
@@ -88,14 +75,6 @@ type ReminderRuleDefinition = {
   enabled?: boolean;
   /** Show desktop notifications. Default true. */
   desktop?: boolean;
-  /**
-   * Builds the outbound message of a reminder (null: none for this one). Without it the rule
-   * sends nothing; with it, sending stays off until the user turns it on unless
-   * `outboundByDefault`.
-   */
-  compose?: (context: ComposeContext) => OutboundDraft | null;
-  /** Default false. */
-  outboundByDefault?: boolean;
 };
 
 /** What the user changed of a rule; null keeps the definition's value. */
@@ -104,7 +83,6 @@ type RuleSettings = {
   enabled: boolean | null;
   offsets: readonly number[] | null;
   desktop: boolean | null;
-  outbound: boolean | null;
 };
 
 /** A rule as it is in effect: the definition with the user's settings applied. */
@@ -119,9 +97,6 @@ type RuleView = {
   offsets: readonly number[];
   overdue: boolean;
   desktop: boolean;
-  /** Whether the rule can send at all (it has `compose`). */
-  canSend: boolean;
-  outbound: boolean;
   severity: Severity;
   recurrence: CalendarRule | null;
 };
@@ -130,7 +105,6 @@ type RuleView = {
 type RuleSettingsPatch = Partial<Omit<RuleSettings, "ruleId">>;
 
 export type {
-  ComposeContext,
   ReminderCandidate,
   ReminderRuleDefinition,
   ReminderSource,

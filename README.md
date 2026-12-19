@@ -9,8 +9,7 @@ Reminders and tasks for Han Dijit's desktop programs (the service engine's `mess
 part and the reminder lists of `recall`): a **rule engine** for date, threshold and recurring
 rules fed by the program's own queries, the user's **decisions** (done, snoozed, a note) and
 **own reminders** as synced records, **tasks** with a type, an assignee, a due date and a
-**result note required by type** (E17), one open task per record and type, **delayed
-triggers** handed to the engine through an injected gate (K-4's unanswered approval), an inbox
+**result note required by type** (E17), one open task per record and type, an inbox
 rebuilt on every computer, grouped **desktop notifications**, a **daily digest** on the desktop, SQLite tables
 and React panels built from `@handijitcom/ui`. Offline, no server.
 
@@ -23,10 +22,8 @@ and React panels built from `@handijitcom/ui`. Offline, no server.
   `code` is `INVALID`, `NOT_FOUND`, `WRONG_STATUS`, `BLOCKED` or `CONFLICT`, its
   `details.reason` names the refusal (`resultNoteRequired`, `taskAlreadyOpen` …); a stale task
   version is data's `VERSION_CONFLICT`. A programmer's mistake is a `TypeError` or `RangeError`.
-- **Sending is an add-on (ORTAK §13).** The package sends nothing itself. A rule's message goes
-  to an optional `sender`, which the program binds only when its licence
-  has the message add-on; without it the inbox and the desktop notifications work alone.
-  Phones leave the package as E.164 (`@handijitcom/tr`'s `normalizePhone`).
+- **Nothing leaves the computer.** A reminder reaches the user through the inbox and the
+  desktop notifications only; the package sends no message.
 - **Shared code.** Calendar arithmetic and time zones from `@handijitcom/date`, repetitions
   from `@handijitcom/recurrence`, search folding from `@handijitcom/data`.
 - **Five entries by process**, each built alone (ESM + CJS + types), each within a gzip budget.
@@ -67,8 +64,6 @@ const service = createReminderService({
   ],
   tasks: true,
   timeZone: company.timeZone,
-  // the message add-on, only when the licence has it:
-  ...(addons.messaging ? { sender: messagingSender } : {}),
 });
 setInterval(() => void service.run(), 60_000);
 serveServiceOverIpc({ channel: "reminder", dispatch: createReminderDispatcher(service, { readOnly }) });
@@ -88,13 +83,13 @@ and steps, nothing before it but `data` and `enginekit`.
 
 ## Entries
 
-| Entry                          | Runs in          | Holds                                                                                                                        | Peers it needs                      |
-| ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `@handijitcom/domain-reminder` | every process    | types, texts, `ReminderError`, the rule engine, the inbox decisions, the digest, `createReminderService`, client, dispatcher | app-kit, data, date, recurrence, tr |
-| `/sqlite`                      | the data process | `REMINDER_TABLES`, `REMINDER_SCHEMA_SQL`, `migrateReminderSchema`, `createSqliteReminderStore`, `createTaskService`          | data                                |
-| `/electron`                    | main             | `createElectronNotifier` (Electron's `Notification` passed in)                                                               | —                                   |
-| `/react`                       | the renderer     | `ReminderPanel`, `TaskPanel`, `ReminderForm`, `ReminderRuleSettings`, `ReminderGeneralSettings`, `ReminderTextsProvider`     | app-kit, data, date, ui, react      |
-| `/testing`                     | tests            | `createMemoryReminderStore`, `createFakeClock`, `createFakeNotifier`, `createFakeSender`                                     | data                                |
+| Entry                          | Runs in          | Holds                                                                                                                        | Peers it needs                  |
+| ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `@handijitcom/domain-reminder` | every process    | types, texts, `ReminderError`, the rule engine, the inbox decisions, the digest, `createReminderService`, client, dispatcher | app-kit, data, date, recurrence |
+| `/sqlite`                      | the data process | `REMINDER_TABLES`, `REMINDER_SCHEMA_SQL`, `migrateReminderSchema`, `createSqliteReminderStore`, `createTaskService`          | data                            |
+| `/electron`                    | main             | `createElectronNotifier` (Electron's `Notification` passed in)                                                               | —                               |
+| `/react`                       | the renderer     | `ReminderPanel`, `TaskPanel`, `ReminderForm`, `ReminderRuleSettings`, `ReminderGeneralSettings`, `ReminderTextsProvider`     | app-kit, data, date, ui, react  |
+| `/testing`                     | tests            | `createMemoryReminderStore`, `createFakeClock`, `createFakeNotifier`                                                         | data                            |
 
 ## Semantics
 
@@ -116,9 +111,6 @@ and steps, nothing before it but `data` and `enginekit`.
   transaction uses `createTaskService` from `/sqlite` instead: the same task methods and rules,
   answered synchronously over `createSqliteReminderStore`. The task rule's reminders follow on
   the reminder service's next run (`onChange` tells when to run it).
-- **Delayed triggers.** `schedule({ topic, key, delayMinutes })` keeps a trigger on this
-  computer; the first run after its wait hands it to the `gate` (outside the write lock) and
-  closes its row; `cancelScheduled` drops one that has not fired.
 
 ## Refusals
 
@@ -141,7 +133,7 @@ No program used 0.4.2, so there is no data migration: the schema is one step.
 | `HATIRLATMA_SCHEMA_V1_SQL` + version 2 step                                                    | `REMINDER_SCHEMA_SQL`, `REMINDER_SCHEMA_STEPS` (version 1)                   |
 | error codes `TITLE_REQUIRED` … `TASK_ALREADY_OPEN`                                             | contract codes + `details.reason` (`titleRequired` … `taskAlreadyOpen`)      |
 | stages `g<n>`, `gecikti`, `esik`                                                               | `d<n>`, `overdue`, `threshold`                                               |
-| rule ids `hatirlatma.gorev`, `hatirlatma.gecikmeli`                                            | `reminder.task`, `reminder.delayed`                                          |
+| rule id `hatirlatma.gorev`                                                                     | `reminder.task`                                                              |
 | channel `eposta`                                                                               | `email`                                                                      |
 | own `Recurrence` (`every`, `monthDay`, `until`), `assertRecurrence`, `next/previousOccurrence` | `@handijitcom/recurrence`'s `CalendarRule` (`frequency`, `monthDays`, `end`) |
 | `Task.kind` optional                                                                           | `Task.kind: string \| null`                                                  |

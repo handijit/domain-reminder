@@ -124,8 +124,7 @@ type ReminderRuleSettingsProps = {
 
 /**
  * The rules, grouped as the program groups them: each can be switched off, and an enabled one
- * shows its days (date and recurring rules), its desktop notification and, when the rule can
- * send, its outbound message.
+ * shows its days (date and recurring rules) and its desktop notification.
  */
 const ReminderRuleSettings = ({
   rules,
@@ -181,21 +180,6 @@ const ReminderRuleSettings = ({
                     checked={rule.desktop}
                     onChange={() => {
                       save(() => onChange(rule.id, { desktop: !rule.desktop }));
-                    }}
-                  />
-                </SettingsBlock>
-              )}
-              {rule.enabled && rule.canSend && (
-                <SettingsBlock>
-                  <Switch
-                    label={texts.ruleOutbound}
-                    hint={texts.ruleOutboundHint}
-                    isLabelFirst
-                    checked={rule.outbound}
-                    onChange={() => {
-                      save(() =>
-                        onChange(rule.id, { outbound: !rule.outbound })
-                      );
                     }}
                   />
                 </SettingsBlock>

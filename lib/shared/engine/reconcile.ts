@@ -74,7 +74,6 @@ const contentPatch = (
   if (existing.detail !== wanted.detail) patch.detail = wanted.detail;
   if (existing.severity !== wanted.severity) patch.severity = wanted.severity;
   if (!same(existing.target, wanted.target)) patch.target = wanted.target;
-  if (!same(existing.data, wanted.data)) patch.data = wanted.data;
   return patch;
 };
 
@@ -97,12 +96,8 @@ const freshFields = (
   sortAt: wanted.sortAt,
   notifiedStage: null,
   notifiedAt: null,
-  outboundStage: null,
-  outboundStatus: null,
-  outboundError: null,
   target: wanted.target,
   recurrence: null,
-  data: wanted.data,
   updatedAt: now,
 });
 
@@ -289,10 +284,6 @@ const reconcileManuals = (
         dueDay: null,
         notifiedStage: null,
         notifiedAt: null,
-        outboundStage: null,
-        outboundStatus: null,
-        outboundError: null,
-        data: {},
         createdAt: now,
         updatedAt: now,
       });

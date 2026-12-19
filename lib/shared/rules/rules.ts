@@ -67,9 +67,6 @@ const assertRule = (rule: ReminderRuleDefinition): void => {
       `severity must be info, warning or critical, received ${String(rule.severity)}`
     );
   }
-  if (rule.compose !== undefined && typeof rule.compose !== "function") {
-    fail("compose must be a function");
-  }
 };
 
 /**
@@ -98,27 +95,21 @@ const defineReminderRules = (
 const ruleView = (
   rule: ReminderRuleDefinition,
   settings?: RuleSettings
-): RuleView => {
-  const canSend = rule.compose !== undefined;
-  return {
-    id: rule.id,
-    title: rule.title,
-    description: rule.description ?? "",
-    group: rule.group ?? "",
-    kind: rule.kind,
-    enabled: settings?.enabled ?? rule.enabled ?? true,
-    offsets:
-      rule.kind === "threshold"
-        ? []
-        : sortOffsets(settings?.offsets ?? rule.offsets ?? [0]),
-    overdue: rule.overdue ?? true,
-    desktop: settings?.desktop ?? rule.desktop ?? true,
-    canSend,
-    outbound:
-      canSend && (settings?.outbound ?? rule.outboundByDefault ?? false),
-    severity: rule.severity ?? "info",
-    recurrence: rule.recurrence ?? null,
-  };
-};
+): RuleView => ({
+  id: rule.id,
+  title: rule.title,
+  description: rule.description ?? "",
+  group: rule.group ?? "",
+  kind: rule.kind,
+  enabled: settings?.enabled ?? rule.enabled ?? true,
+  offsets:
+    rule.kind === "threshold"
+      ? []
+      : sortOffsets(settings?.offsets ?? rule.offsets ?? [0]),
+  overdue: rule.overdue ?? true,
+  desktop: settings?.desktop ?? rule.desktop ?? true,
+  severity: rule.severity ?? "info",
+  recurrence: rule.recurrence ?? null,
+});
 
 export { defineReminderRules, isOffsetList, ruleView, sortOffsets };

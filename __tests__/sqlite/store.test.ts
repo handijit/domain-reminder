@@ -51,7 +51,6 @@ describe("the SQLite store", () => {
       enabled: null,
       offsets: null,
       desktop: null,
-      outbound: null,
     });
     expect(store.ruleSettings()).toEqual([]);
     store.saveRuleSettings({
@@ -59,14 +58,12 @@ describe("the SQLite store", () => {
       enabled: null,
       offsets: null,
       desktop: false,
-      outbound: null,
     });
     store.saveRuleSettings({
       ruleId: "b",
-      enabled: null,
+      enabled: true,
       offsets: null,
       desktop: null,
-      outbound: true,
     });
     expect(store.ruleSettings()).toEqual([
       {
@@ -74,14 +71,12 @@ describe("the SQLite store", () => {
         enabled: null,
         offsets: null,
         desktop: false,
-        outbound: null,
       },
       {
         ruleId: "b",
-        enabled: null,
+        enabled: true,
         offsets: null,
         desktop: null,
-        outbound: true,
       },
     ]);
     store.saveRuleSettings({
@@ -89,7 +84,6 @@ describe("the SQLite store", () => {
       enabled: null,
       offsets: null,
       desktop: null,
-      outbound: null,
     });
     expect(store.ruleSettings().map((row) => row.ruleId)).toEqual(["b"]);
     expect(
@@ -157,10 +151,8 @@ describe("the SQLite store", () => {
     store.apply({
       updates: [{ id: id(99) as ReminderId, patch: { title: "x" } }],
     });
-    store.db
-      .prepare("UPDATE reminder_item SET data = '{bad', recurrence = 'x'")
-      .run();
-    expect(store.rows()[0]).toMatchObject({ data: {}, recurrence: null });
+    store.db.prepare("UPDATE reminder_item SET recurrence = 'x'").run();
+    expect(store.rows()[0]).toMatchObject({ recurrence: null });
     clock.advance(1);
   });
 

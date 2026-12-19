@@ -14,7 +14,6 @@ import type {
   Reminder,
   ReminderChanges,
   ReminderCounts,
-  ReminderData,
   ReminderDecision,
   ReminderId,
   ReminderPage,
@@ -63,13 +62,9 @@ type ItemRow = {
   snoozed_until: string | null;
   notified_stage: string | null;
   notified_at: string | null;
-  outbound_stage: string | null;
-  outbound_status: Reminder["outboundStatus"];
-  outbound_error: string | null;
   target_type: string | null;
   target_id: string | null;
   recurrence: string | null;
-  data: string;
   created_at: string;
   updated_at: string;
   closed_at: string | null;
@@ -118,12 +113,8 @@ const fromItem = (row: ItemRow): Reminder => ({
   snoozedUntil: row.snoozed_until,
   notifiedStage: row.notified_stage,
   notifiedAt: row.notified_at,
-  outboundStage: row.outbound_stage,
-  outboundStatus: row.outbound_status,
-  outboundError: row.outbound_error,
   target: targetOf(row),
   recurrence: parseJson<CalendarRule | null>(row.recurrence, null),
-  data: parseJson<ReminderData>(row.data, {}),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
   closedAt: row.closed_at,
@@ -268,11 +259,7 @@ const ITEM_COLUMNS: Record<
   snoozedUntil: { column: "snoozed_until" },
   notifiedStage: { column: "notified_stage" },
   notifiedAt: { column: "notified_at" },
-  outboundStage: { column: "outbound_stage" },
-  outboundStatus: { column: "outbound_status" },
-  outboundError: { column: "outbound_error" },
   recurrence: { column: "recurrence", json: true },
-  data: { column: "data", json: true },
   updatedAt: { column: "updated_at" },
   closedAt: { column: "closed_at" },
 };
@@ -290,10 +277,9 @@ const ORDER: Record<ReminderQuery["view"], string> = {
 
 const INSERT_ITEM_SQL = `INSERT INTO reminder_item (
   id, rule_id, item_key, title, detail, note, folded_text, severity, status, stage, due_day,
-  due_at, fire_at, sort_at, snoozed_until, notified_stage, notified_at, outbound_stage,
-  outbound_status, outbound_error, target_type, target_id, recurrence, data, created_at,
-  updated_at, closed_at
-) VALUES (${Array.from({ length: 27 }, () => "?").join(", ")})`;
+  due_at, fire_at, sort_at, snoozed_until, notified_stage, notified_at, target_type,
+  target_id, recurrence, created_at, updated_at, closed_at
+) VALUES (${Array.from({ length: 23 }, () => "?").join(", ")})`;
 
 const insertValues = (item: NewReminder): SqlValue[] => [
   item.id,
@@ -313,13 +299,9 @@ const insertValues = (item: NewReminder): SqlValue[] => [
   item.snoozedUntil,
   item.notifiedStage,
   item.notifiedAt,
-  item.outboundStage,
-  item.outboundStatus,
-  item.outboundError,
   item.target?.type ?? null,
   item.target?.id ?? null,
   item.recurrence === null ? null : JSON.stringify(item.recurrence),
-  JSON.stringify(item.data),
   item.createdAt,
   item.updatedAt,
   item.closedAt,
@@ -563,18 +545,16 @@ const createSqliteReminderStore = ({
           enabled: flagOf(row.enabled),
           offsets: parseJson<number[] | null>(row.offsets, null),
           desktop: flagOf(row.desktop),
-          outbound: flagOf(row.outbound),
         }))
         .filter(
           (settings) =>
             settings.enabled !== null ||
             settings.offsets !== null ||
-            settings.desktop !== null ||
-            settings.outbound !== null
+            settings.desktop !== null
         ),
-    saveRuleSettings: ({ ruleId, enabled, offsets, desktop, outbound }) => {
+    saveRuleSettings: ({ ruleId, enabled, offsets, desktop }) => {
       transaction(() => {
-        const values = { enabled, offsets, desktop, outbound };
+        const values = { enabled, offsets, desktop };
         const existing = rules.list({
           where: "rule_id = ?",
           params: [ruleId],
@@ -587,12 +567,7 @@ const createSqliteReminderStore = ({
             existing.version as number,
             values
           );
-        } else if (
-          enabled !== null ||
-          offsets !== null ||
-          desktop !== null ||
-          outbound !== null
-        ) {
+        } else if (enabled !== null || offsets !== null || desktop !== null) {
           insertKeyed(rules, keyedId(REMINDER_TABLES.rule.name, [ruleId]), {
             rule_id: ruleId,
             ...values,

@@ -10,7 +10,6 @@ import { createReminderService } from "../../lib/index";
 import {
   createFakeClock,
   createFakeNotifier,
-  createFakeSender,
   createMemoryReminderStore,
 } from "../../lib/testing";
 
@@ -45,7 +44,7 @@ type SetupOptions = Partial<Omit<ReminderServiceOptions, "store">> & {
   start?: string;
 };
 
-/** A service over the in-memory store, a hand-moved clock, a recording notifier and sender. */
+/** A service over the in-memory store, a hand-moved clock and a recording notifier. */
 const setup = ({
   candidates = {},
   start = START,
@@ -54,7 +53,6 @@ const setup = ({
   const clock = createFakeClock(start);
   const store = createMemoryReminderStore({ now: clock.ms });
   const notifier = createFakeNotifier();
-  const sender = createFakeSender();
   const logger = { warn: vi.fn() };
   const found: Record<string, ReminderCandidate[]> = {
     expiry: [],
@@ -69,7 +67,6 @@ const setup = ({
       critical: () => found.critical ?? [],
     },
     notifier,
-    sender,
     now: clock.now,
     logger,
     ...options,
@@ -82,7 +79,7 @@ const setup = ({
     if (row === undefined) throw new Error(`no row ${ruleId}:${key}`);
     return row.id;
   };
-  return { service, store, clock, notifier, sender, logger, found, idOf };
+  return { service, store, clock, notifier, logger, found, idOf };
 };
 
 export { defaultRules, id, setup, START };

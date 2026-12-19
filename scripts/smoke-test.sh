@@ -54,14 +54,14 @@ const { REMINDER_TEXTS, TASK_RULE_ID } = require("@handijitcom/domain-reminder")
 const { REMINDER_TABLES } = require("@handijitcom/domain-reminder/sqlite");
 const { createElectronNotifier } = require("@handijitcom/domain-reminder/electron");
 const { ReminderPanel } = require("@handijitcom/domain-reminder/react");
-const { createFakeSender } = require("@handijitcom/domain-reminder/testing");
+const { createFakeNotifier } = require("@handijitcom/domain-reminder/testing");
 
 if (REMINDER_TEXTS.panelTitle !== "Hatırlatmalar" || TASK_RULE_ID !== "reminder.task")
   throw new Error("CJS: the pure entry is broken");
 if (REMINDER_TABLES.task.name !== "reminder_task") throw new Error("CJS: the sqlite entry is broken");
 if (typeof createElectronNotifier !== "function" || typeof ReminderPanel !== "function")
   throw new Error("CJS: the electron or react entry is broken");
-if (createFakeSender().sent.length !== 0) throw new Error("CJS: the testing entry is broken");
+if (createFakeNotifier().shown.length !== 0) throw new Error("CJS: the testing entry is broken");
 console.log("@handijitcom/domain-reminder, /sqlite, /electron, /react, /testing: CJS OK");
 JS
 

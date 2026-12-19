@@ -46,8 +46,6 @@ const view = (patch: Partial<RuleView> = {}): RuleView => ({
   offsets: [7, 0],
   overdue: true,
   desktop: true,
-  canSend: false,
-  outbound: false,
   severity: "info",
   recurrence: null,
   ...patch,
@@ -70,12 +68,8 @@ const row = (patch: Partial<Reminder> = {}): Reminder => ({
   snoozedUntil: null,
   notifiedStage: null,
   notifiedAt: null,
-  outboundStage: null,
-  outboundStatus: null,
-  outboundError: null,
   target: null,
   recurrence: null,
-  data: {},
   createdAt: NOW,
   updatedAt: NOW,
   closedAt: null,
@@ -130,8 +124,6 @@ describe("stages and evaluation", () => {
             key: "p",
             title: "P",
             target: { type: "stock.product", id: id(2) },
-            recipient: { name: "X" },
-            vars: { n: 1 },
           },
         ],
         CLOCK
@@ -142,7 +134,6 @@ describe("stages and evaluation", () => {
         title: "P",
         detail: "",
         target: { type: "stock.product", id: id(2) },
-        data: { recipient: { name: "X" }, vars: { n: 1 } },
         severity: "warning",
         stage: "threshold",
         dueDay: null,
@@ -224,8 +215,6 @@ describe("rules", () => {
         title: "C",
         kind: "recurring",
         recurrence: { schema: 1, frequency: "yearly", start: "2026-01-01" },
-        compose: () => null,
-        outboundByDefault: true,
         group: "G",
         description: "D",
         severity: "critical",
@@ -237,8 +226,6 @@ describe("rules", () => {
     expect(Object.isFrozen(rules)).toBe(true);
     expect(ruleView(rules[0] as never)).toMatchObject({
       offsets: [30, 1],
-      outbound: false,
-      canSend: false,
     });
     expect(
       ruleView(rules[1] as never, {
@@ -246,13 +233,11 @@ describe("rules", () => {
         enabled: true,
         offsets: [],
         desktop: null,
-        outbound: false,
       })
     ).toMatchObject({
       enabled: true,
       offsets: [0],
       desktop: false,
-      outbound: false,
       group: "G",
       overdue: false,
     });
@@ -290,7 +275,6 @@ describe("rules", () => {
       { id: "a", title: "T", kind: "date" },
       { id: "a", title: "T", kind: "date", source: "s", offsets: [4000] },
       { id: "a", title: "T", kind: "date", source: "s", severity: "high" },
-      { id: "a", title: "T", kind: "date", source: "s", compose: "x" },
     ];
     for (const rule of fails) {
       expect(() => defineReminderRules([rule as never])).toThrow(RangeError);
@@ -389,7 +373,6 @@ describe("decisions and reconciliation", () => {
       fireAt: NOW,
       sortAt: NOW,
       target: null,
-      data: {},
       ...patch,
     });
     const result = reconcileRule(

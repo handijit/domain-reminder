@@ -11,7 +11,6 @@ describe("entries", () => {
     expect(Object.keys(pure).sort()).toEqual(
       [
         "DEFAULT_SETTINGS",
-        "DELAYED_RULE_ID",
         "OVERDUE_STAGE",
         "REFUSAL_CODES",
         "REMINDER_ERROR_REVIVERS",
@@ -53,7 +52,6 @@ describe("entries", () => {
       ].sort()
     );
     expect(pure.TASK_RULE_ID).toBe("reminder.task");
-    expect(pure.DELAYED_RULE_ID).toBe("reminder.delayed");
     expect(Object.keys(sqlite).sort()).toEqual(
       [
         "REMINDER_MODULE",
@@ -71,7 +69,6 @@ describe("entries", () => {
     expect(Object.keys(testing).sort()).toEqual([
       "createFakeClock",
       "createFakeNotifier",
-      "createFakeSender",
       "createMemoryReminderStore",
     ]);
   });

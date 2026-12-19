@@ -150,9 +150,6 @@ const ReminderRow = ({
         {statusLine !== null && (
           <div className="hd-reminders__status">{statusLine}</div>
         )}
-        {reminder.outboundError !== null && (
-          <div className="hd-reminders__warning">{reminder.outboundError}</div>
-        )}
       </div>
       <div className="hd-reminders__actions">
         {onOpen !== undefined && reminder.target !== null && (

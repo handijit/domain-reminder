@@ -40,8 +40,6 @@ const REMINDER_METHODS: readonly ReminderMethod[] = [
   "cancelTask",
   "reopenTask",
   "removeTask",
-  "schedule",
-  "cancelScheduled",
 ];
 
 /** The methods that write. */

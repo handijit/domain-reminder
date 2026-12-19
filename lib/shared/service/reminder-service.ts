@@ -1,18 +1,11 @@
 import { DEFAULT_TIME_ZONE, fillText, mergeTexts } from "@handijitcom/app-kit";
 import { isInstant, newId, nowUtc } from "@handijitcom/data";
-import { addDays, daysBetween } from "@handijitcom/date";
+import { addDays } from "@handijitcom/date";
 import { nextOccurrence, parseRule } from "@handijitcom/recurrence";
 import type { CalendarRule } from "@handijitcom/recurrence";
-import { normalizePhone } from "@handijitcom/tr";
 
 import type { ManualReminderId, ReminderId, TaskId } from "../../types/ids";
 import type { ReminderNotifier } from "../../types/notify";
-import type {
-  OutboundDraft,
-  OutboundMessage,
-  OutboundRecipient,
-  ReminderSender,
-} from "../../types/outbound";
 import type {
   Reminder,
   ReminderCounts,
@@ -46,18 +39,13 @@ import type {
   TaskPage,
   TaskPatch,
 } from "../../types/task";
-import type {
-  DelayedTrigger,
-  DelayedTriggerInput,
-  ReminderTriggerGate,
-} from "../../types/trigger";
 import type { Digest } from "../digest/digest";
 import { buildDigest } from "../digest/digest";
-import { evaluateRule, OVERDUE_STAGE } from "../engine/evaluate";
+import { evaluateRule } from "../engine/evaluate";
 import { reconcileManuals, reconcileRule } from "../engine/reconcile";
 import { graver } from "../engine/severity";
 import { dueLabel } from "../inbox/due-label";
-import { isTaskKind, normalizeTaskQuery } from "../inbox/query";
+import { normalizeTaskQuery } from "../inbox/query";
 import { defineReminderRules, isOffsetList, ruleView } from "../rules/rules";
 import { assertSettingsPatch, readSettings } from "../settings/settings";
 import type {
@@ -65,24 +53,16 @@ import type {
   ReminderTexts,
 } from "../texts/reminder.texts";
 import { REMINDER_TEXTS } from "../texts/reminder.texts";
-import { clockAt, endOfDay, instantAt, later, todayAt } from "../time/time";
-import { isBlank, isReminderTarget } from "../validation/target";
+import { clockAt, instantAt, later, todayAt } from "../time/time";
 import { createTaskRules } from "./task-rules";
 
-/** Where the service reports a failed source, notifier or sender. Default: silent. */
+/** Where the service reports a failed source or notifier. Default: silent. */
 type ReminderLogger = {
   warn: (message: string, details?: Record<string, unknown>) => void;
 };
 
 /** The id of the built-in rule that reminds of the tasks' due dates. */
 const TASK_RULE_ID = "reminder.task";
-
-/**
- * The rule id of the delayed triggers' inbox rows (`schedule`): a row's key is
- * `<topic>:<key>`, so `list({ view: "upcoming", ruleId: DELAYED_RULE_ID })` lists the waiting
- * ones. It is no rule of the settings list.
- */
-const DELAYED_RULE_ID = "reminder.delayed";
 
 /** The built-in task rule's settings (`tasks` of the service). */
 type TaskRuleOptions = {
@@ -103,13 +83,6 @@ type ReminderServiceOptions = {
   sources?: Readonly<Record<string, ReminderSource>>;
   /** Shows desktop notifications. Default: none (the inbox only). */
   notifier?: ReminderNotifier;
-  /** The message add-on's registration point (ORTAK §13), bound only when the licence has it. Default: none. */
-  sender?: ReminderSender;
-  /**
-   * The outbound gate the delayed triggers (`schedule`) reach the engine through when their
-   * wait is over. Default: none, and `schedule` throws.
-   */
-  gate?: ReminderTriggerGate;
   /**
    * The engine's task types and their rules (a result note on completion, one open task per
    * record). A task of a type not listed here has no rule. Default none.
@@ -153,10 +126,6 @@ type RunReport = {
   resolved: number;
   /** Reminders notified (desktop or not). */
   notified: number;
-  /** Outbound messages handed to the sender. */
-  sent: number;
-  /** Delayed triggers whose wait was over, handed to the gate. */
-  fired: number;
   /** Whether the daily digest was made in this run. */
   digest: boolean;
   /** Closed inbox rows deleted. */
@@ -189,8 +158,8 @@ type ReminderEdit = Partial<Omit<OwnReminderInput, "target" | "severity">>;
 type ReminderService = {
   /**
    * Evaluates the rules (when stale, unless told otherwise), brings the own reminders' rows up
-   * to date, notifies what has come due, hands outbound messages to the sender, makes the
-   * daily digest once a day and deletes old closed rows. Runs never overlap; call it on a
+   * to date, notifies what has come due, makes the daily digest once a day and deletes old
+   * closed rows. Runs never overlap; call it on a
    * timer (every minute), after the program's data changes (`{ evaluate: ["stock.critical"] }`)
    * and after a sync package was applied (`{ evaluate: "all" }`).
    */
@@ -236,18 +205,6 @@ type ReminderService = {
   reopenTask: (id: TaskId, version: number) => Promise<Task>;
   /** Deletes a task (soft: it stays in the bin and in the journal). */
   removeTask: (id: TaskId, version: number) => Promise<void>;
-  /**
-   * Schedules a delayed trigger on this computer: after `delayMinutes` the next run hands it
-   * to the gate and closes its row (`resolved`, with the gate's answer). Scheduling a key that
-   * is already there replaces it and starts the wait over. Answers its inbox row (planned until
-   * it fires). Throws `RangeError` without a gate or for a malformed topic, key or delay.
-   */
-  schedule: (input: DelayedTriggerInput) => Promise<Reminder>;
-  /**
-   * Cancels a delayed trigger that has not fired yet (the absence was corrected): its row is
-   * closed (`resolved`) and never reaches the gate. Answers whether one was waiting.
-   */
-  cancelScheduled: (topic: string, key: string) => Promise<boolean>;
   /** Called after anything changed reminders or tasks; answers the unsubscribe function. */
   subscribe: (listener: () => void) => () => void;
 };
@@ -259,9 +216,6 @@ const STATE = {
   digestDay: "digest-day",
   purgeDay: "purge-day",
 } as const;
-const MAX_TRIGGER_KEY = 200;
-const MAX_DELAY_MINUTES = 43_200;
-const MINUTE_MS = 60_000;
 
 type Lock = <T>(work: () => T | Promise<T>) => Promise<T>;
 
@@ -309,8 +263,8 @@ const decisionFrom = (
 
 /**
  * The reminder service over a store: the rule engine, the inbox actions, the tasks, desktop
- * and outbound delivery and the daily digest. Pure: the store, the sources, the notifier, the
- * sender and the clock are injected, so it runs in the data process or Electron's main process
+ * notifications and the daily digest. Pure: the store, the sources, the notifier and the clock
+ * are injected, so it runs in the data process or Electron's main process
  * alike. Nothing happens until `run()`. Throws `RangeError` for malformed rules, a rule whose
  * source is missing or an evaluation period that is not positive.
  */
@@ -319,8 +273,6 @@ const createReminderService = ({
   rules: definitions = [],
   sources: programSources = {},
   notifier,
-  sender,
-  gate,
   taskKinds = [],
   now: clock = nowUtc,
   timeZone = DEFAULT_TIME_ZONE,
@@ -390,8 +342,6 @@ const createReminderService = ({
   const { assertTitle, assertTarget, textOf } = taskRules;
   const lock = createLock();
   const runLock = createLock();
-  /** The delayed triggers' rows the gate has now (see `fireTriggers`). */
-  const firing = new Set<ReminderId>();
   const listeners = new Set<() => void>();
   let lastEvaluation: { day: string; at: number } | null = null;
 
@@ -595,244 +545,10 @@ const createReminderService = ({
     }
   };
 
-  /**
-   * One polymorphic reference of a draft (`partyType` + `partyId`, `sourceType` + `sourceId`),
-   * checked as the message add-on checks it on submit (ORTAK §2): a type
-   * `<package>.<entity>` and the record's UUIDv7, both or neither; blank (`""`, `null`) counts
-   * as absent. Anything else fails the message with its reason, before it is handed over.
-   */
-  const referenceOf = (
-    row: Reminder,
-    role: "party" | "source",
-    type: unknown,
-    id: unknown
-  ): ReminderTarget | null => {
-    if (isBlank(type) && isBlank(id)) return null;
-    const reference = { type, id };
-    if (!isReminderTarget(reference)) {
-      throw new TypeError(
-        `rule ${row.ruleId}: ${role}Type and ${role}Id must name a record together (${role}Type <package>.<entity>, ${role}Id its UUIDv7), received ${JSON.stringify(reference)}`
-      );
-    }
-    return reference;
-  };
-
-  /**
-   * The message for a draft: its person and the record it is about checked, blank pairs left
-   * out, and the reminder's target as the record when the draft names none.
-   */
-  const outboundOf = (
-    draft: OutboundDraft,
-    row: Reminder
-  ): Omit<OutboundMessage, "idempotencyKey"> => {
-    const { partyType, partyId, sourceType, sourceId, ...rest } = draft;
-    if (rest.channel === "sms" || rest.channel === "whatsapp") {
-      // A phone leaves the package as E.164 (ORTAK §6), or the message fails with its reason.
-      const phone = normalizePhone(rest.to);
-      if (phone === undefined) {
-        throw new TypeError(
-          `rule ${row.ruleId}: to must be a Turkish phone number on ${rest.channel}, received ${JSON.stringify(rest.to)}`
-        );
-      }
-      rest.to = phone;
-    }
-    const party = referenceOf(row, "party", partyType, partyId);
-    const source =
-      referenceOf(row, "source", sourceType, sourceId) ??
-      (row.target === null
-        ? null
-        : referenceOf(row, "source", row.target.type, row.target.id));
-    return {
-      ...rest,
-      ...(party === null ? {} : { partyType: party.type, partyId: party.id }),
-      ...(source === null
-        ? {}
-        : { sourceType: source.type, sourceId: source.id }),
-    };
-  };
-
-  /** Composes and hands over one reminder's message; answers its patch. */
-  const sendOne = async (
-    row: Reminder,
-    view: RuleView,
-    activeSender: ReminderSender,
-    now: string
-  ): Promise<{ patch: ReminderPatch; sent: boolean }> => {
-    const rule = byId.get(row.ruleId) as ReminderRuleDefinition;
-    const skipped = (
-      reason: string | null
-    ): { patch: ReminderPatch; sent: boolean } => ({
-      patch: {
-        outboundStage: row.stage,
-        outboundStatus: reason === null ? null : "skipped",
-        outboundError: reason,
-      },
-      sent: false,
-    });
-    try {
-      const daysLeft =
-        row.dueDay === null ? null : daysBetween(today(now), row.dueDay);
-      const draft = (
-        rule.compose as NonNullable<ReminderRuleDefinition["compose"]>
-      )({ reminder: row, daysLeft, rule: view });
-      if (draft === null) return skipped(null);
-      if (draft.validUntil !== undefined && !isInstant(draft.validUntil)) {
-        throw new TypeError(
-          `rule ${row.ruleId}: validUntil must be an ISO 8601 UTC instant, received ${String(draft.validUntil)}`
-        );
-      }
-      const validUntil =
-        draft.validUntil ??
-        (row.dueDay !== null && row.stage !== OVERDUE_STAGE
-          ? endOfDay(row.dueDay, timeZone)
-          : undefined);
-      if (validUntil !== undefined && validUntil < now) {
-        return skipped(texts.outboundExpired);
-      }
-      const message: OutboundMessage = {
-        ...outboundOf(draft, row),
-        ...(validUntil === undefined ? {} : { validUntil }),
-        idempotencyKey: `reminder:${row.ruleId}:${row.key}:${row.stage}:${row.dueDay ?? ""}`,
-      };
-      const result = await activeSender.send(message);
-      return {
-        patch: {
-          outboundStage: row.stage,
-          outboundStatus: result.status,
-          outboundError: result.reason ?? null,
-        },
-        sent: result.status !== "skipped",
-      };
-    } catch (error) {
-      logger.warn("An outbound reminder message failed", {
-        ruleId: row.ruleId,
-        error: messageOf(error),
-      });
-      return {
-        patch: {
-          outboundStage: row.stage,
-          outboundStatus: "failed",
-          outboundError: fillText(texts.outboundFailed, {
-            reason: messageOf(error),
-          }),
-        },
-        sent: false,
-      };
-    }
-  };
-
-  /** What the gate is given for a delayed trigger's row. */
-  const triggerOf = (row: Reminder): DelayedTrigger => {
-    const split = row.key.indexOf(":");
-    return {
-      reminderId: row.id,
-      topic: row.key.slice(0, split),
-      key: row.key.slice(split + 1),
-      title: row.title,
-      detail: row.detail,
-      target: row.target,
-      recipient: row.data.recipient ?? null,
-      vars: row.data.vars ?? {},
-      scheduledAt: row.stage,
-      fireAt: row.fireAt,
-      idempotencyKey: `reminder:${DELAYED_RULE_ID}:${row.key}:${row.stage}`,
-    };
-  };
-
-  /** Hands one delayed trigger to the gate; answers the patch that closes its row. */
-  const fireOne = async (
-    row: Reminder,
-    now: string
-  ): Promise<{ patch: ReminderPatch; fired: boolean }> => {
-    const closing: ReminderPatch = {
-      status: "resolved",
-      snoozedUntil: null,
-      closedAt: now,
-      notifiedStage: row.stage,
-      notifiedAt: now,
-      outboundStage: row.stage,
-      updatedAt: now,
-    };
-    if (gate === undefined) {
-      logger.warn("A delayed trigger came due without a gate", {
-        key: row.key,
-      });
-      return {
-        patch: {
-          ...closing,
-          outboundStatus: "skipped",
-          outboundError: texts.triggerNoGate,
-        },
-        fired: false,
-      };
-    }
-    try {
-      const result = await gate.fire(triggerOf(row));
-      return {
-        patch: {
-          ...closing,
-          outboundStatus: result.status,
-          outboundError: result.reason ?? null,
-        },
-        fired: result.status !== "skipped",
-      };
-    } catch (error) {
-      logger.warn("A delayed trigger failed", {
-        key: row.key,
-        error: messageOf(error),
-      });
-      return {
-        patch: {
-          ...closing,
-          outboundStatus: "failed",
-          outboundError: fillText(texts.triggerFailed, {
-            reason: messageOf(error),
-          }),
-        },
-        fired: false,
-      };
-    }
-  };
-
-  /**
-   * Hands the delayed triggers to the gate outside the lock, so a gate that writes through the
-   * service (`schedule`, `cancelScheduled`, `addTask`) does not wait for itself, and closes each
-   * row after, under the lock, unless it was scheduled again meanwhile. While a row is with the
-   * gate it is in `firing` (kept in memory only): a crash before the close fires it once more on
-   * the next run, under the same idempotency key, rather than never.
-   */
-  const fireTriggers = async (
-    triggers: readonly Reminder[],
-    now: string,
-    report: RunReport
-  ): Promise<void> => {
-    try {
-      const results: { row: Reminder; patch: ReminderPatch }[] = [];
-      for (const row of triggers) {
-        const result = await fireOne(row, now);
-        results.push({ row, patch: result.patch });
-        if (result.fired) report.fired += 1;
-      }
-      await lock(async () => {
-        const closed = new Map<ReminderId, ReminderPatch>();
-        for (const { row, patch } of results) {
-          const current = await store.get(row.id);
-          // Scheduled again while the gate had it: the new wait stays.
-          if (current === null || current.stage !== row.stage) continue;
-          addUpdate(closed, row.id, patch);
-        }
-        if (closed.size > 0) await store.apply({ updates: updatesOf(closed) });
-      });
-    } finally {
-      for (const row of triggers) firing.delete(row.id);
-    }
-  };
-
   const deliver = async (report: RunReport): Promise<void> => {
     const now = clock();
     const settings = await loadSettings();
     const views = await loadViews();
-    const triggers: Reminder[] = [];
     await lock(async () => {
       const updates = new Map<ReminderId, ReminderPatch>();
       const fired: Reminder[] = [];
@@ -854,15 +570,7 @@ const createReminderService = ({
         }
       }
       const desktop: Reminder[] = [];
-      const outbound: { row: Reminder; view: RuleView }[] = [];
       for (const row of fired) {
-        if (row.ruleId === DELAYED_RULE_ID) {
-          // A delayed trigger goes to the gate, not to the desktop or the sender. Runs take
-          // turns, so no other run has it with the gate now.
-          firing.add(row.id);
-          triggers.push(row);
-          continue;
-        }
         const view = views.get(row.ruleId);
         addUpdate(updates, row.id, {
           notifiedStage: row.stage,
@@ -870,28 +578,11 @@ const createReminderService = ({
           updatedAt: now,
         });
         if (settings.desktop && (view?.desktop ?? true)) desktop.push(row);
-        if (
-          sender !== undefined &&
-          view?.outbound === true &&
-          row.outboundStage !== row.stage
-        ) {
-          outbound.push({ row, view });
-        }
       }
       if (updates.size > 0) await store.apply({ updates: updatesOf(updates) });
-      report.notified += fired.filter(
-        (row) => row.ruleId !== DELAYED_RULE_ID
-      ).length;
+      report.notified += fired.length;
       await notifyFired(desktop, views, settings, now);
-      const sent = new Map<ReminderId, ReminderPatch>();
-      for (const { row, view } of outbound) {
-        const result = await sendOne(row, view, sender as ReminderSender, now);
-        addUpdate(sent, row.id, result.patch);
-        if (result.sent) report.sent += 1;
-      }
-      if (sent.size > 0) await store.apply({ updates: updatesOf(sent) });
     });
-    if (triggers.length > 0) await fireTriggers(triggers, now, report);
   };
 
   const makeDigest = async (now: string): Promise<Digest> => {
@@ -966,10 +657,8 @@ const createReminderService = ({
         updated: 0,
         resolved: 0,
         notified: 0,
-        sent: 0,
         digest: false,
         purged: 0,
-        fired: 0,
       };
       if (ids.length > 0) await evaluate(ids, report);
       await syncManuals(report);
@@ -977,11 +666,7 @@ const createReminderService = ({
       await digestIfDue(report);
       await purgeIfDue(report);
       if (
-        report.inserted +
-          report.updated +
-          report.notified +
-          report.purged +
-          report.fired >
+        report.inserted + report.updated + report.notified + report.purged >
         0
       ) {
         emit();
@@ -1032,16 +717,6 @@ const createReminderService = ({
     return manual;
   };
 
-  /**
-   * The decision write of a rule's row. A delayed trigger's row is this computer's alone: its
-   * snooze, done (a cancel) or note travels nowhere.
-   */
-  const decided = (
-    row: Reminder,
-    decision: DecisionWrite
-  ): Pick<ReminderChanges, "decisions"> =>
-    row.ruleId === DELAYED_RULE_ID ? {} : { decisions: [decision] };
-
   const writeManual = (
     manual: { id: ManualReminderId; version: number },
     patch: Partial<ManualFields>
@@ -1065,7 +740,9 @@ const createReminderService = ({
       if (row.ruleId === "") {
         return update(id, fields, writeManual(await manualOf(row), fields));
       }
-      return update(id, fields, decided(row, decisionFrom(row, fields)));
+      return update(id, fields, {
+        decisions: [decisionFrom(row, fields)],
+      });
     });
 
   const done = (id: ReminderId): Promise<Reminder> =>
@@ -1128,7 +805,9 @@ const createReminderService = ({
           });
         }
       }
-      return update(id, closed, decided(row, decisionFrom(row, closed)));
+      return update(id, closed, {
+        decisions: [decisionFrom(row, closed)],
+      });
     });
 
   const reopen = (id: ReminderId): Promise<Reminder> =>
@@ -1148,7 +827,9 @@ const createReminderService = ({
       if (row.ruleId === "") {
         return update(id, patch, writeManual(await manualOf(row), fields));
       }
-      return update(id, patch, decided(row, decisionFrom(row, fields)));
+      return update(id, patch, {
+        decisions: [decisionFrom(row, fields)],
+      });
     });
 
   const add = (input: OwnReminderInput): Promise<Reminder> =>
@@ -1185,10 +866,6 @@ const createReminderService = ({
             sortAt: dueAt,
             notifiedStage: null,
             notifiedAt: null,
-            outboundStage: null,
-            outboundStatus: null,
-            outboundError: null,
-            data: {},
             createdAt: now,
             updatedAt: now,
           },
@@ -1209,19 +886,16 @@ const createReminderService = ({
       const patch: ReminderPatch = {};
       if (change.note !== undefined) patch.note = textOf(change.note);
       if (row.ruleId !== "") {
-        return update(
-          id,
-          patch,
-          decided(
-            row,
+        return update(id, patch, {
+          decisions: [
             decisionFrom(row, {
               status: row.status === "resolved" ? "open" : row.status,
               snoozedUntil: row.snoozedUntil,
               closedAt: row.status === "done" ? row.closedAt : null,
               note: patch.note ?? row.note,
-            })
-          )
-        );
+            }),
+          ],
+        });
       }
       const manual = await manualOf(row);
       const fields: Partial<ManualFields> =
@@ -1364,178 +1038,6 @@ const createReminderService = ({
     await evaluateTasks();
   };
 
-  // ---------------------------------------------------------------- delayed triggers
-
-  /** The inbox key of a delayed trigger, its topic and key checked. */
-  const triggerKey = (caller: string, topic: unknown, key: unknown): string => {
-    if (!isTaskKind(topic)) {
-      throw new RangeError(
-        `${caller}: topic must be lower-case letters, digits, ".", "-" and "_" (at most 64), received ${JSON.stringify(topic)}`
-      );
-    }
-    if (
-      typeof key !== "string" ||
-      key.trim() === "" ||
-      key.length > MAX_TRIGGER_KEY
-    ) {
-      throw new RangeError(
-        `${caller}: key must be a non-empty text of at most ${String(MAX_TRIGGER_KEY)} characters, received ${JSON.stringify(key)}`
-      );
-    }
-    return `${topic}:${key}`;
-  };
-
-  const assertVars = (
-    vars: unknown
-  ): Readonly<Record<string, string | number>> | undefined => {
-    if (vars === undefined) return undefined;
-    if (
-      typeof vars !== "object" ||
-      vars === null ||
-      Array.isArray(vars) ||
-      !Object.values(vars).every(
-        (value) =>
-          typeof value === "string" ||
-          (typeof value === "number" && Number.isFinite(value))
-      )
-    ) {
-      throw new TypeError(
-        "schedule: vars must be an object of texts and finite numbers"
-      );
-    }
-    return { ...(vars as Record<string, string | number>) };
-  };
-
-  /** A trigger's recipient, checked, its phone kept as E.164 (ORTAK §6). */
-  const recipientOf = (recipient: unknown): OutboundRecipient | undefined => {
-    if (recipient === undefined) return undefined;
-    if (typeof recipient !== "object" || recipient === null) {
-      throw new TypeError("schedule: recipient must be an object");
-    }
-    const copy = { ...(recipient as OutboundRecipient) };
-    if (copy.phone !== undefined) {
-      const phone = normalizePhone(copy.phone);
-      if (phone === undefined) {
-        throw new TypeError(
-          `schedule: recipient.phone must be a Turkish phone number, received ${JSON.stringify(copy.phone)}`
-        );
-      }
-      copy.phone = phone;
-    }
-    return copy;
-  };
-
-  /** A delayed trigger's row of a rule key, if there is one. */
-  const triggerRow = async (key: string): Promise<Reminder | undefined> =>
-    (await store.rowsOfRule(DELAYED_RULE_ID)).find((row) => row.key === key);
-
-  /** Whether a delayed trigger's row is still waiting (not with the gate, not closed). */
-  const isWaiting = (row: Reminder): boolean =>
-    !firing.has(row.id) &&
-    (row.status === "snoozed" ||
-      (row.status === "open" && row.notifiedStage !== row.stage));
-
-  const schedule = async (input: DelayedTriggerInput): Promise<Reminder> => {
-    if (gate === undefined) {
-      throw new RangeError(
-        "schedule: the service has no gate to hand the trigger to"
-      );
-    }
-    const key = triggerKey("schedule", input.topic, input.key);
-    const { delayMinutes } = input;
-    if (
-      !Number.isInteger(delayMinutes) ||
-      delayMinutes < 0 ||
-      delayMinutes > MAX_DELAY_MINUTES
-    ) {
-      throw new RangeError(
-        `schedule: delayMinutes must be whole minutes from 0 to ${String(MAX_DELAY_MINUTES)}, received ${String(delayMinutes)}`
-      );
-    }
-    const title = assertTitle(input.title);
-    const target = assertTarget(input.target);
-    const vars = assertVars(input.vars);
-    const recipient = recipientOf(input.recipient);
-    const id = await lock(async () => {
-      const now = clock();
-      const fireAt = later(now, delayMinutes * MINUTE_MS);
-      const fields = {
-        title,
-        detail: textOf(input.detail),
-        severity: "info" as const,
-        status: "open" as const,
-        stage: now,
-        dueDay: null,
-        dueAt: fireAt,
-        fireAt,
-        sortAt: fireAt,
-        snoozedUntil: null,
-        notifiedStage: null,
-        notifiedAt: null,
-        outboundStage: null,
-        outboundStatus: null,
-        outboundError: null,
-        target,
-        recurrence: null,
-        data: {
-          ...(recipient === undefined ? {} : { recipient }),
-          ...(vars === undefined ? {} : { vars }),
-        },
-        updatedAt: now,
-        closedAt: null,
-      };
-      const existing = await triggerRow(key);
-      if (existing !== undefined) {
-        await store.apply({ updates: [{ id: existing.id, patch: fields }] });
-        return existing.id;
-      }
-      const rowId = reminderId();
-      await store.apply({
-        inserts: [
-          {
-            ...fields,
-            id: rowId,
-            ruleId: DELAYED_RULE_ID,
-            key,
-            note: "",
-            createdAt: now,
-          },
-        ],
-      });
-      return rowId;
-    });
-    emit();
-    return mustGet(id);
-  };
-
-  const cancelScheduled = async (
-    topic: string,
-    key: string
-  ): Promise<boolean> => {
-    const rowKey = triggerKey("cancelScheduled", topic, key);
-    const cancelled = await lock(async () => {
-      const row = await triggerRow(rowKey);
-      if (row === undefined || !isWaiting(row)) return false;
-      const now = clock();
-      await store.apply({
-        updates: [
-          {
-            id: row.id,
-            patch: {
-              status: "resolved",
-              snoozedUntil: null,
-              closedAt: now,
-              updatedAt: now,
-            },
-          },
-        ],
-      });
-      return true;
-    });
-    if (cancelled) emit();
-    return cancelled;
-  };
-
   // ---------------------------------------------------------------- rules and settings
 
   const setRule = async (
@@ -1562,7 +1064,6 @@ const createReminderService = ({
         enabled: null,
         offsets: null,
         desktop: null,
-        outbound: null,
         ...saved,
         ...patch,
       };
@@ -1610,8 +1111,6 @@ const createReminderService = ({
     cancelTask: closeTask("cancelled"),
     reopenTask,
     removeTask,
-    schedule,
-    cancelScheduled,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -1632,4 +1131,4 @@ export type {
   RunReport,
   TaskRuleOptions,
 };
-export { createReminderService, DELAYED_RULE_ID, TASK_RULE_ID };
+export { createReminderService, TASK_RULE_ID };

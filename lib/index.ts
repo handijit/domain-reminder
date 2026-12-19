@@ -1,5 +1,5 @@
 // The pure entry: the rule engine (stages, evaluation, reconciliation), the inbox decisions,
-// the tasks, the delayed triggers, the daily digest, the settings, the texts, the refusals, the
+// the tasks, the daily digest, the settings, the texts, the refusals, the
 // reminder service over an injected store and its client and dispatcher over @handijitcom/data's
 // service bridge. It imports neither `node:*` nor Electron nor React, so it loads in Electron's
 // main process, the data process, a renderer and Node alike. The other entries reach it by this
@@ -61,7 +61,6 @@ export {
 } from "./shared/rules/rules";
 export {
   createReminderService,
-  DELAYED_RULE_ID,
   TASK_RULE_ID,
 } from "./shared/service/reminder-service";
 export type {
@@ -101,20 +100,8 @@ export type {
 } from "./types/ids";
 export type { ReminderNotification, ReminderNotifier } from "./types/notify";
 export type {
-  OutboundChannel,
-  OutboundDraft,
-  OutboundMessage,
-  OutboundRecipient,
-  OutboundRecipientType,
-  OutboundResult,
-  OutboundTemplate,
-  ReminderSender,
-} from "./types/outbound";
-export type {
-  OutboundStatus,
   Reminder,
   ReminderCounts,
-  ReminderData,
   ReminderPage,
   ReminderQuery,
   ReminderStatus,
@@ -123,7 +110,6 @@ export type {
   Severity,
 } from "./types/reminder";
 export type {
-  ComposeContext,
   ReminderCandidate,
   ReminderRuleDefinition,
   ReminderSource,
@@ -159,8 +145,3 @@ export type {
   TaskQuery,
   TaskStatus,
 } from "./types/task";
-export type {
-  DelayedTrigger,
-  DelayedTriggerInput,
-  ReminderTriggerGate,
-} from "./types/trigger";

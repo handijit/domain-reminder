@@ -125,6 +125,26 @@ describe("the rule engine on the inbox", () => {
     ]);
   });
 
+  test("a snooze that runs out between evaluations wakes the row and notifies again", async () => {
+    const { service, clock, notifier, found, idOf } = setup();
+    found.critical = [{ key: "p", title: "Ürün" }];
+    await service.run();
+    const rowId = idOf("p", "stock.critical");
+    await service.snooze(rowId, "2026-11-12T07:10:00.000Z");
+    clock.advance(11 * 60_000);
+    const report = await service.run();
+    expect(report).toMatchObject({ evaluated: [], notified: 1 });
+    expect(await service.get(rowId)).toMatchObject({
+      status: "open",
+      snoozedUntil: null,
+      fireAt: "2026-11-12T07:10:00.000Z",
+    });
+    expect(notifier.shown.at(-1)).toMatchObject({
+      kind: "reminder",
+      reminderIds: [rowId],
+    });
+  });
+
   test("the user's own reminder: add, edit, repeat, snooze, done, remove", async () => {
     const { service, store, clock, notifier } = setup();
     await expect(
@@ -295,117 +315,8 @@ describe("the rule engine on the inbox", () => {
 });
 
 describe("delivery", () => {
-  test("outbound messages go through the add-on's sender once per stage, phones as E.164", async () => {
-    const sms = vi.fn(
-      ({ reminder }: { reminder: { key: string; title: string } }) => {
-        if (reminder.key === "none") return null;
-        if (reminder.key === "bad-phone")
-          return { channel: "sms" as const, to: "123", text: "x" };
-        if (reminder.key === "bad-party")
-          return {
-            channel: "sms" as const,
-            to: "0532 123 45 67",
-            text: "x",
-            partyType: "Cari",
-            partyId: "1",
-          };
-        if (reminder.key === "expired")
-          return {
-            channel: "email" as const,
-            to: "a@b.co",
-            text: "x",
-            validUntil: "2026-11-01T00:00:00.000Z",
-          };
-        if (reminder.key === "bad-valid")
-          return {
-            channel: "email" as const,
-            to: "a@b.co",
-            text: "x",
-            validUntil: "yarın",
-          };
-        return {
-          channel: "whatsapp" as const,
-          to: "0 (532) 123 45 67",
-          text: reminder.title,
-          partyType: "party.contact",
-          partyId: id(7),
-          sourceType:
-            reminder.key === "own-source" ? "workorder.work_order" : "",
-          sourceId: reminder.key === "own-source" ? id(8) : null,
-        } as never;
-      }
-    );
-    const { service, sender, found, clock } = setup({
-      rules: [
-        {
-          id: "pay",
-          title: "Ödeme",
-          kind: "date",
-          source: "expiry",
-          offsets: [3, 0],
-          compose: sms,
-          outboundByDefault: true,
-        },
-      ],
-    });
-    found.expiry = [
-      "ok",
-      "own-source",
-      "none",
-      "bad-phone",
-      "bad-party",
-      "expired",
-      "bad-valid",
-    ].map((key) => ({
-      key,
-      title: key,
-      dueDay: "2026-11-13",
-      ...(key === "ok" ? { target: { type: "party.account", id: id(9) } } : {}),
-    }));
-    const report = await service.run();
-    expect(report.sent).toBe(2);
-    expect(sender.sent).toMatchObject([
-      {
-        channel: "whatsapp",
-        to: "+905321234567",
-        partyType: "party.contact",
-        sourceType: "party.account",
-        sourceId: id(9),
-        validUntil: "2026-11-13T20:59:59.999Z",
-        idempotencyKey: "reminder:pay:ok:d3:2026-11-13",
-      },
-      { sourceType: "workorder.work_order", sourceId: id(8) },
-    ]);
-    expect(sender.sent[1]).not.toHaveProperty("validUntil", undefined);
-    const rows = (await service.list({ view: "all" })).items;
-    const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
-    expect(byKey.none).toMatchObject({
-      outboundStatus: null,
-      outboundStage: "d3",
-    });
-    expect(byKey["bad-phone"]).toMatchObject({ outboundStatus: "failed" });
-    expect(byKey["bad-phone"]?.outboundError).toMatch(
-      /^Mesaj gönderim kuyruğuna alınamadı: rule pay: to must be a Turkish phone number/
-    );
-    expect(byKey["bad-party"]?.outboundError).toMatch(/partyType and partyId/);
-    expect(byKey.expired).toMatchObject({
-      outboundStatus: "skipped",
-      outboundError: "Mesajın geçerlilik süresi dolduğu için gönderilmedi.",
-    });
-    expect(byKey["bad-valid"]?.outboundError).toMatch(/validUntil/);
-    // The same stage does not send again; an answer of the add-on is kept.
-    clock.advance(DAY);
-    sender.answer({ status: "skipped", reason: "Eklenti kapalı" });
-    await service.run();
-    expect(byKey.ok && (await service.get(byKey.ok.id))).toMatchObject({
-      outboundStatus: "skipped",
-      outboundError: "Eklenti kapalı",
-      outboundStage: "d0",
-    });
-  });
-
-  test("the daily digest comes once a day on the desktop and is mailed to nobody", async () => {
-    const { service, clock, notifier, sender, found } = setup({
+  test("the daily digest comes once a day on the desktop", async () => {
+    const { service, clock, notifier, found } = setup({
       start: "2026-11-12T05:00:00.000Z",
     });
     expect((await service.run()).digest).toBe(false);
@@ -415,7 +326,7 @@ describe("delivery", () => {
     found.critical = [{ key: "p", title: "Ürün", severity: "critical" }];
     clock.advance(DAY);
     const report = await service.run();
-    expect(report).toMatchObject({ digest: true, sent: 0 });
+    expect(report).toMatchObject({ digest: true });
     expect(notifier.shown.map((item) => item.kind)).toEqual([
       "reminder",
       "digest",
@@ -425,8 +336,6 @@ describe("delivery", () => {
       body: "Bekleyen: 1",
       severity: "critical",
     });
-    // Ek A: the digest is never handed to the message add-on.
-    expect(sender.sent).toEqual([]);
     await service.setSettings({ desktop: false });
     clock.advance(DAY);
     await service.run();
@@ -496,25 +405,11 @@ describe("delivery", () => {
 });
 
 describe("delivery details", () => {
-  test("a summary without more, a threshold message, an overdue message without a default validity", async () => {
-    const { service, sender, notifier, found } = setup({
+  test("a summary without more; a changed candidate updates its row", async () => {
+    const { service, notifier, found } = setup({
       rules: [
-        {
-          id: "t",
-          title: "T",
-          kind: "threshold",
-          source: "critical",
-          compose: () => ({ channel: "email", to: "a@b.co", text: "t" }),
-          outboundByDefault: true,
-        },
-        {
-          id: "d",
-          title: "D",
-          kind: "date",
-          source: "expiry",
-          compose: () => ({ channel: "email", to: "a@b.co", text: "d" }),
-          outboundByDefault: true,
-        },
+        { id: "t", title: "T", kind: "threshold", source: "critical" },
+        { id: "d", title: "D", kind: "date", source: "expiry" },
       ],
     });
     await service.setSettings({ groupAbove: 2, digest: false });
@@ -527,13 +422,7 @@ describe("delivery details", () => {
     expect(notifier.shown).toMatchObject([
       { kind: "summary", body: "Late, Late 2, A" },
     ]);
-    expect(sender.sent.map((item) => item.validUntil)).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ]);
-    expect(sender.sent[0]).not.toHaveProperty("sourceType");
-    // A changed candidate updates its row's text, severity, target and data.
+    // A changed candidate updates its row's text, severity and target.
     found.critical = [
       {
         key: "a",
@@ -541,7 +430,6 @@ describe("delivery details", () => {
         detail: "x",
         severity: "critical",
         target: { type: "party.account", id: id(3) },
-        vars: { n: 1 },
       },
     ];
     await service.run({ evaluate: ["t"] });
@@ -551,64 +439,8 @@ describe("delivery details", () => {
       title: "A2",
       detail: "x",
       severity: "critical",
-      data: { vars: { n: 1 } },
+      target: { type: "party.account", id: id(3) },
     });
-  });
-
-  test("schedule refuses a phone that is not Turkish and keeps E.164", async () => {
-    const { service } = setup({
-      rules: [],
-      gate: { fire: () => ({ status: "queued" }) },
-    });
-    await expect(
-      service.schedule({
-        topic: "a",
-        key: "k",
-        delayMinutes: 1,
-        title: "T",
-        recipient: { phone: "12" },
-      })
-    ).rejects.toThrow(TypeError);
-    const row = await service.schedule({
-      topic: "a",
-      key: "k",
-      delayMinutes: 1,
-      title: "T",
-      recipient: { phone: "0532 123 45 67" },
-    });
-    expect(row.data.recipient?.phone).toBe("+905321234567");
-    expect(
-      (
-        await service.schedule({
-          topic: "a",
-          key: "j",
-          delayMinutes: 1,
-          title: "T",
-          recipient: { name: "A" },
-        })
-      ).data.recipient
-    ).toEqual({ name: "A" });
-  });
-
-  test("a trigger whose row went while the gate had it is not closed again", async () => {
-    const { service, store, clock } = setup({
-      rules: [],
-      gate: {
-        fire: () => {
-          store.db.prepare("DELETE FROM reminder_item").run();
-          return { status: "queued" };
-        },
-      },
-    });
-    await service.schedule({
-      topic: "a",
-      key: "k",
-      delayMinutes: 0,
-      title: "T",
-    });
-    clock.advance(1);
-    expect((await service.run()).fired).toBe(1);
-    expect(store.rows()).toEqual([]);
   });
 
   test("editing an own reminder's time keeps its repetition; an empty edit of a rule's row", async () => {

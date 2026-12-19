@@ -115,13 +115,6 @@
   line-height: var(--hd-type-caption-line-height);
 }
 
-.hd-reminders__warning {
-  margin-top: var(--hd-space-1);
-  color: var(--hd-text);
-  font-size: var(--hd-type-caption-size);
-  line-height: var(--hd-type-caption-line-height);
-}
-
 .hd-reminders__actions {
   display: flex;
   flex-wrap: wrap;

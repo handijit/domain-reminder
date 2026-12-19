@@ -26,15 +26,6 @@ const REMINDER_TEXTS = {
   digestOverdue: "Geciken: {count}",
   digestNothing: "Bugün bekleyen hatırlatma yok.",
 
-  // Outbound messages.
-  outboundExpired: "Mesajın geçerlilik süresi dolduğu için gönderilmedi.",
-  outboundFailed: "Mesaj gönderim kuyruğuna alınamadı: {reason}",
-
-  // Delayed triggers.
-  triggerFailed: "Bekleme süresi dolan tetik iletilemedi: {reason}",
-  triggerNoGate:
-    "Bekleme süresi dolan tetiği alacak bağlantı kurulmamış; tetik iletilmedi.",
-
   // Refusals a user may see, by `ReminderError` reason (`details.reason`).
   errors: {
     notFound:
@@ -176,8 +167,6 @@ const REMINDER_TEXTS = {
   ruleDaysInvalid:
     "Gün sayılarını 0 ile 3650 arasında, virgülle ayırarak yazın.",
   ruleDesktop: "Masaüstü bildirimi",
-  ruleOutbound: "Mesajla da gönder",
-  ruleOutboundHint: "Mesaj eklentisi açıksa mesaj gönderim kuyruğuna alınır.",
   ruleOverdue: "Tarih geçince hatırlatmaya devam eder.",
   ruleThreshold: "Sınır aşıldığı sürece listede kalır.",
   ruleRecurring: "Belirlenen aralıklarla tekrarlanır.",

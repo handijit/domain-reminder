@@ -6,6 +6,25 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-19
+
+### Removed
+
+- The outbound message path, which existed only for the message add-on (D43: no add-ons):
+  `ReminderSender` and the `Outbound*` types, the service's `sender` option and send step,
+  `RunReport.sent`, a rule's `compose` and `outboundByDefault`, `RuleView.canSend` and
+  `.outbound`, `RuleSettings.outbound`, a candidate's `recipient` and `vars`, the reminder's
+  `outboundStage`, `outboundStatus`, `outboundError` and `data` (`ReminderData`,
+  `OutboundStatus`), the settings switch "Mesajla da gönder" and its texts, and the testing
+  entry's `createFakeSender`. Reminders reach the user through the inbox and the desktop
+  notifications only.
+- The delayed triggers, whose gate handed a message to the add-on: `schedule`,
+  `cancelScheduled`, the service's `gate` option, `RunReport.fired`, `DELAYED_RULE_ID`,
+  `DelayedTrigger`, `DelayedTriggerInput`, `ReminderTriggerGate` and their texts.
+- In the one schema step (no installed database exists): `reminder_rule.outbound` and
+  `reminder_item.outbound_stage`, `outbound_status`, `outbound_error` and `data`.
+- The `@handijitcom/tr` peer (phones were normalised only for messages).
+
 ## [1.4.4] - 2026-12-19
 
 ### Changed
