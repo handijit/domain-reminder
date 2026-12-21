@@ -15,20 +15,22 @@ import { createMemoryReminderStore } from "../../lib/testing";
 import { id, setup } from "../support/setup";
 
 describe("the SQLite store", () => {
-  test("one schema step, idempotent, with the prefixed tables", () => {
+  test("the schema steps, idempotent, with the prefixed tables", () => {
     const db = new DatabaseSync(":memory:");
     migrateDataTables(db);
     expect(reminderSchemaVersion(db)).toBe(0);
     expect(
       migrateReminderSchema(db, { transaction: (work) => work() })
-    ).toEqual({ from: 0, to: 1 });
-    expect(migrateReminderSchema(db)).toEqual({ from: 1, to: 1 });
-    expect(REMINDER_SCHEMA_VERSION).toBe(1);
+    ).toEqual({ from: 0, to: 2 });
+    expect(migrateReminderSchema(db)).toEqual({ from: 2, to: 2 });
+    expect(REMINDER_SCHEMA_VERSION).toBe(2);
     expect(Object.values(REMINDER_TABLES).map((table) => table.name)).toEqual([
       "reminder_rule",
       "reminder_decision",
       "reminder_manual",
       "reminder_task",
+      "reminder_followup_rule",
+      "reminder_followup",
       "reminder_item",
       "reminder_state",
       "reminder_schema",

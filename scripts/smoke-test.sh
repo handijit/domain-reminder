@@ -21,9 +21,9 @@ test -f node_modules/@handijitcom/domain-reminder/build/styles.css
 
 cat > esm.mjs <<'JS'
 import { createReminderService, REFUSAL_CODES } from "@handijitcom/domain-reminder";
-import { REMINDER_SCHEMA_VERSION } from "@handijitcom/domain-reminder/sqlite";
+import { createFollowupService, REMINDER_SCHEMA_VERSION } from "@handijitcom/domain-reminder/sqlite";
 import { createElectronNotifier } from "@handijitcom/domain-reminder/electron";
-import { TaskPanel } from "@handijitcom/domain-reminder/react";
+import { FollowupResultDialog, TaskPanel } from "@handijitcom/domain-reminder/react";
 import { createFakeClock, createMemoryReminderStore } from "@handijitcom/domain-reminder/testing";
 
 const clock = createFakeClock("2026-11-12T07:00:00.000Z");
@@ -41,10 +41,18 @@ const task = await service.addTask({ title: "Şikâyet", kind: "feedback.complai
 const refused = await service.completeTask(task.id, 1).catch((error) => error);
 if (refused.code !== "INVALID" || refused.details.reason !== "resultNoteRequired")
   throw new Error("ESM: the result note rule is broken");
-if (REFUSAL_CODES.taskAlreadyOpen !== "CONFLICT" || REMINDER_SCHEMA_VERSION !== 1)
+if (REFUSAL_CODES.taskAlreadyOpen !== "CONFLICT" || REMINDER_SCHEMA_VERSION !== 2)
   throw new Error("ESM: the refusals or the schema are broken");
-if (typeof createElectronNotifier !== "function" || typeof TaskPanel !== "function")
+if (typeof createElectronNotifier !== "function" || typeof TaskPanel !== "function" || typeof FollowupResultDialog !== "function")
   throw new Error("ESM: the electron or react entry is broken");
+const client = { type: "party.account", id: task.id };
+const followups = createFollowupService({
+  context: store.context,
+  triggers: [{ id: "lapsed", find: () => [{ subject: client, anchor: client, dueOn: "2026-11-12" }] }],
+});
+followups.rules.seed([{ code: "lapsed", name: "Ara verenler", trigger: "lapsed" }]);
+if (followups.scan().added !== 1 || followups.scan().added !== 0 || followups.list().total !== 1)
+  throw new Error("ESM: the follow-up scan is broken");
 store.close();
 console.log("@handijitcom/domain-reminder, /sqlite, /electron, /react, /testing: ESM OK");
 JS
@@ -58,7 +66,7 @@ const { createFakeNotifier } = require("@handijitcom/domain-reminder/testing");
 
 if (REMINDER_TEXTS.panelTitle !== "Hatırlatmalar" || TASK_RULE_ID !== "reminder.task")
   throw new Error("CJS: the pure entry is broken");
-if (REMINDER_TABLES.task.name !== "reminder_task") throw new Error("CJS: the sqlite entry is broken");
+if (REMINDER_TABLES.followup.name !== "reminder_followup") throw new Error("CJS: the sqlite entry is broken");
 if (typeof createElectronNotifier !== "function" || typeof ReminderPanel !== "function")
   throw new Error("CJS: the electron or react entry is broken");
 if (createFakeNotifier().shown.length !== 0) throw new Error("CJS: the testing entry is broken");

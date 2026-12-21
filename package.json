@@ -1,7 +1,7 @@
 {
   "name": "@handijitcom/domain-reminder",
-  "version": "2.0.0",
-  "description": "Reminders and tasks for Han Dijit desktop programs: date, threshold and recurring rules over the program's own queries, synced decisions and own reminders, typed tasks with an assignee, a due date and a required result note, delayed triggers, a daily desktop digest, reminder_ tables on SQLite, an Electron notifier and React panels. Offline.",
+  "version": "2.1.0",
+  "description": "Reminders and tasks for Han Dijit desktop programs: date, threshold and recurring rules over the program's own queries, synced decisions and own reminders, typed tasks with an assignee, a due date and a required result note, follow-ups of customers to call again (rules over the program's own triggers, attempts, postponing, results), a daily desktop digest, reminder_ tables on SQLite, an Electron notifier and React panels. Offline.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
   "repository": {
@@ -125,6 +125,7 @@
     "reminder",
     "reminders",
     "tasks",
+    "follow-up",
     "notifications",
     "inbox",
     "snooze",
@@ -145,7 +146,7 @@
     "@handijitcom/data": "^2.1.0",
     "@handijitcom/date": "^1.0.0",
     "@handijitcom/recurrence": "^1.0.0",
-    "@handijitcom/ui": "^3.20.0 || ^4.0.0",
+    "@handijitcom/ui": "^3.25.0 || ^4.0.0",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -158,16 +159,16 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@handijitcom/app-kit": "^3.0.0",
+    "@handijitcom/app-kit": "^7.2.0",
     "@handijitcom/config": "^1.1.0",
-    "@handijitcom/data": "^2.1.0",
+    "@handijitcom/data": "^2.6.2",
     "@handijitcom/date": "^1.0.0",
     "@handijitcom/decimal": "^1.0.0",
-    "@handijitcom/engine-kit": "^1.9.0",
+    "@handijitcom/engine-kit": "^2.1.2",
     "@handijitcom/recurrence": "^1.0.0",
     "@handijitcom/tr": "^1.1.0",
     "@handijitcom/tr-codes": "^1.0.0",
-    "@handijitcom/ui": "^4.2.0",
+    "@handijitcom/ui": "^4.17.0",
     "@handijitcom/utils": "^1.0.0",
     "@rollup/plugin-typescript": "^12.4.0",
     "@testing-library/dom": "^10.4.2",

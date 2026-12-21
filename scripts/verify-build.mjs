@@ -14,7 +14,13 @@ const ALLOWED = {
     "@handijitcom/date",
     "@handijitcom/recurrence",
   ],
-  sqlite: [SELF, "@handijitcom/data", "@handijitcom/data/sqlite"],
+  sqlite: [
+    SELF,
+    "@handijitcom/app-kit",
+    "@handijitcom/data",
+    "@handijitcom/data/sqlite",
+    "@handijitcom/date",
+  ],
   electron: [],
   react: [
     SELF,

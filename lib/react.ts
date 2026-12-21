@@ -2,6 +2,8 @@
 // the settings panels, built from @handijitcom/ui and @handijitcom/app-kit. It reaches the pure
 // entry by its published name; the data comes through the props (the service, or its client
 // over IPC).
+export { FollowupResultDialog } from "./react/followup-result-dialog";
+export type { FollowupResultDialogProps } from "./react/followup-result-dialog";
 export { ReminderForm } from "./react/reminder-form";
 export type { ReminderFormProps } from "./react/reminder-form";
 export { ReminderPanel } from "./react/reminder-panel";

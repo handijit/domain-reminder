@@ -9,15 +9,16 @@ Reminders and tasks for Han Dijit's desktop programs (the service engine's `mess
 part and the reminder lists of `recall`): a **rule engine** for date, threshold and recurring
 rules fed by the program's own queries, the user's **decisions** (done, snoozed, a note) and
 **own reminders** as synced records, **tasks** with a type, an assignee, a due date and a
-**result note required by type**, one open task per record and type, an inbox
+**result note required by type**, one open task per record and type, **follow-ups** (customers
+to call again, for the salon and practice engines), an inbox
 rebuilt on every computer, grouped **desktop notifications**, a **daily digest** on the desktop, SQLite tables
 and React panels built from `@handijitcom/ui`. Offline, no server.
 
-- **On the data contract.** `reminder_rule`, `reminder_decision`, `reminder_manual` and
-  `reminder_task` are main tables (UUIDv7, `version` as the optimistic lock, ISO 8601 times,
+- **On the data contract.** `reminder_rule`, `reminder_decision`, `reminder_manual`,
+  `reminder_task`, `reminder_followup_rule` and `reminder_followup` are main tables (UUIDv7, `version` as the optimistic lock, ISO 8601 times,
   soft delete, the journal), written through data's record store; `reminder_item` (the inbox)
   and `reminder_state` are this computer's own. A record reference is polymorphic:
-  `<short name>.<entity>` (`party.account`, `workorder.work_order`). One schema step.
+  `<short name>.<entity>` (`party.account`, `workorder.work_order`). Two schema steps.
 - **Refusals by the contract (ORTAK §10).** `ReminderError` is data's `ServiceError`: its
   `code` is `INVALID`, `NOT_FOUND`, `WRONG_STATUS`, `BLOCKED` or `CONFLICT`, its
   `details.reason` names the refusal (`resultNoteRequired`, `taskAlreadyOpen` …); a stale task
@@ -32,7 +33,7 @@ and React panels built from `@handijitcom/ui`. Offline, no server.
 ## Requirements
 
 Node 24 or later (`node:sqlite`); Electron's main, utility and renderer processes. The `/react`
-entry needs React 19 and `@handijitcom/ui` 3.20 or later.
+entry needs React 19 and `@handijitcom/ui` 3.25 or later.
 
 ## Installation
 
@@ -81,15 +82,73 @@ For an engine's migration chain, `REMINDER_MODULE` (same entry) declares the mod
 `@handijitcom/engine-kit`'s `defineEngineModule` takes it: `reminder`, layer `domain`, its tables
 and steps, nothing before it but `data` and `enginekit`.
 
+## Follow-ups
+
+Whom to call again, why and when. The engine registers its triggers; the package keeps the rules,
+opens each follow-up once and works it through its calls. It answers synchronously, inside the
+engine's own transaction, and sends nothing: the row's ready text is the engine's (app-kit's
+`WhatsAppDialog`), a printed list is doc-template's `callListTemplate`.
+
+```ts
+import { createFollowupService } from "@handijitcom/domain-reminder/sqlite";
+
+const followups = createFollowupService({
+  context,
+  triggers: [
+    // The whole current set on each scan: what is no longer found closes by itself.
+    {
+      id: "no_visit",
+      find: ({ rule, today }) => clientsAwayFor(rule.params, today),
+    },
+    // Fired by an event; the scan leaves these alone.
+    { id: "encounter_closed" },
+  ],
+  isSubjectActive: (client) => mayBeCalled(client.id),
+  timeZone: company.timeZone,
+});
+followups.rules.seed([
+  {
+    code: "no_visit",
+    name: "Uzun süredir gelmeyen",
+    trigger: "no_visit",
+    params: { days: 180 },
+  },
+]);
+followups.scan(); // at night and at start-up: { added, reopened, closed, failed }
+followups.open(rule.id, {
+  subject: client,
+  anchor: encounter,
+  dueOn: "2027-03-22",
+});
+followups.result(id, version, { outcome: "unreachable" }); // retry, or closed on the last attempt
+
+// domain-party's hook, inside its merge:
+onAccountMerge: (fromId, toId) =>
+  followups.moveSubject("party.account", fromId, toId);
+```
+
+- **Key.** One follow-up per rule, `subject` (the customer), `anchor` (the source record) and
+  `variant` (a body region, a step's day). The due day is not in the key: when it moves, the
+  untouched follow-up moves with it. An engine with several days for one source record names the
+  day or the step in `variant`.
+- **Status.** `open`, `retry` and `contacted` are live; `booked`, `dismissed` and `closed` are
+  finished. `closeReason` says why one is closed: `resolved` and `subject` are the scan's and are
+  taken back when it finds the follow-up again; `attempts` and `manual` stay.
+- **Days.** `dueOn` is the first day, `nextOn` the day to call (moved by a postponement or an
+  unanswered call); lists filter by `until`.
+- **Failure.** A trigger that throws rolls back its own rule and is reported in `failed`.
+- **Screen.** `/react`'s `FollowupResultDialog` asks for the result, the day to call again and a
+  note.
+
 ## Entries
 
-| Entry                          | Runs in          | Holds                                                                                                                        | Peers it needs                  |
-| ------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `@handijitcom/domain-reminder` | every process    | types, texts, `ReminderError`, the rule engine, the inbox decisions, the digest, `createReminderService`, client, dispatcher | app-kit, data, date, recurrence |
-| `/sqlite`                      | the data process | `REMINDER_TABLES`, `REMINDER_SCHEMA_SQL`, `migrateReminderSchema`, `createSqliteReminderStore`, `createTaskService`          | data                            |
-| `/electron`                    | main             | `createElectronNotifier` (Electron's `Notification` passed in)                                                               | —                               |
-| `/react`                       | the renderer     | `ReminderPanel`, `TaskPanel`, `ReminderForm`, `ReminderRuleSettings`, `ReminderGeneralSettings`, `ReminderTextsProvider`     | app-kit, data, date, ui, react  |
-| `/testing`                     | tests            | `createMemoryReminderStore`, `createFakeClock`, `createFakeNotifier`                                                         | data                            |
+| Entry                          | Runs in          | Holds                                                                                                                                            | Peers it needs                  |
+| ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `@handijitcom/domain-reminder` | every process    | types, texts, `ReminderError`, the rule engine, the inbox decisions, the digest, `createReminderService`, client, dispatcher                     | app-kit, data, date, recurrence |
+| `/sqlite`                      | the data process | `REMINDER_TABLES`, `REMINDER_SCHEMA_SQL`, `migrateReminderSchema`, `createSqliteReminderStore`, `createTaskService`, `createFollowupService`     | app-kit, data, date             |
+| `/electron`                    | main             | `createElectronNotifier` (Electron's `Notification` passed in)                                                                                   | —                               |
+| `/react`                       | the renderer     | `ReminderPanel`, `TaskPanel`, `FollowupResultDialog`, `ReminderForm`, `ReminderRuleSettings`, `ReminderGeneralSettings`, `ReminderTextsProvider` | app-kit, data, date, ui, react  |
+| `/testing`                     | tests            | `createMemoryReminderStore`, `createFakeClock`, `createFakeNotifier`                                                                             | data                            |
 
 ## Semantics
 
@@ -114,17 +173,17 @@ and steps, nothing before it but `data` and `enginekit`.
 
 ## Refusals
 
-| Reason (`details.reason`)                                                                           | Code           |
-| --------------------------------------------------------------------------------------------------- | -------------- |
-| `titleRequired`, `dueRequired`, `invalidDate`, `invalidTarget`, `invalidKind`, `resultNoteRequired` | `INVALID`      |
-| `notFound`, `taskNotFound`                                                                          | `NOT_FOUND`    |
-| `taskClosed`                                                                                        | `WRONG_STATUS` |
-| `notOwn` (a rule's reminder cannot be edited or deleted)                                            | `BLOCKED`      |
-| `taskAlreadyOpen`                                                                                   | `CONFLICT`     |
+| Reason (`details.reason`)                                                                                                                                                       | Code           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `titleRequired`, `dueRequired`, `invalidDate`, `invalidTarget`, `invalidKind`, `resultNoteRequired`, `followupDayPast`, `followupTrigger`, `followupRuleName`, `followupNumber` | `INVALID`      |
+| `notFound`, `taskNotFound`, `followupNotFound`, `followupRuleNotFound`                                                                                                          | `NOT_FOUND`    |
+| `taskClosed`, `followupClosed`                                                                                                                                                  | `WRONG_STATUS` |
+| `notOwn` (a rule's reminder cannot be edited or deleted)                                                                                                                        | `BLOCKED`      |
+| `taskAlreadyOpen`                                                                                                                                                               | `CONFLICT`     |
 
 ## Migrating from `@handijit/domain-reminder`
 
-No program used 0.4.2, so there is no data migration: the schema is one step.
+No program used 0.4.2, so there is no data migration.
 
 | 0.4.2                                                                                          | 1.0.0                                                                        |
 | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |

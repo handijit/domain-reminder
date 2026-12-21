@@ -5,7 +5,7 @@ const PREFIX = "reminder_";
 // The module's tables as `@handijitcom/data`'s table registry knows them (ORTAK §2):
 // the class of each, its columns with their types, and the fields folded into `search`. The
 // stores, the sync, the export archive and the contract gate read these declarations;
-// `REMINDER_SCHEMA_V1_SQL` and the later steps make the same tables.
+// `REMINDER_SCHEMA_STEPS` make the same tables.
 
 const rule = defineTable({
   name: "reminder_rule",
@@ -94,6 +94,71 @@ const task = defineTable({
     "A task: its type, the record it is about, the responsible user, a due date, its status and result.",
 });
 
+const followupRule = defineTable({
+  name: "reminder_followup_rule",
+  prefix: PREFIX,
+  class: "main",
+  columns: {
+    code: {
+      type: "text",
+      nullable: true,
+      businessKey: true,
+      specName: "kod",
+    },
+    name: { type: "text", specName: "ad" },
+    trigger_code: { type: "text", specName: "tetik" },
+    params: { type: "json", specName: "tetik_degerleri" },
+    max_attempts: { type: "integer", specName: "en_cok_deneme" },
+    retry_days: { type: "integer", specName: "yeniden_arama_gunu" },
+    is_active: { type: "boolean", specName: "aktif" },
+  },
+  description:
+    "A follow-up rule: the engine's trigger it runs, the trigger's values, how many times and how often an unanswered call is repeated.",
+});
+
+const followup = defineTable({
+  name: "reminder_followup",
+  prefix: PREFIX,
+  class: "main",
+  columns: {
+    rule_id: {
+      type: "id",
+      nullable: true,
+      references: "reminder_followup_rule",
+      specName: "kural_id",
+    },
+    trigger_code: { type: "text", specName: "tetik" },
+    subject_type: { type: "text", specName: "musteri_turu" },
+    subject_id: { type: "text", specName: "musteri_id" },
+    anchor_type: { type: "text", nullable: true, specName: "kaynak_turu" },
+    anchor_id: { type: "text", nullable: true, specName: "kaynak_id" },
+    variant: { type: "text", specName: "ayirt_edici" },
+    detail: { type: "text", specName: "konu" },
+    due_on: { type: "date", specName: "planlanan_gun" },
+    next_on: { type: "date", specName: "aranacak_gun" },
+    status: { type: "text", specName: "durum" },
+    attempts: { type: "integer", specName: "deneme" },
+    assignee_staff_id: {
+      type: "text",
+      nullable: true,
+      specName: "sorumlu_personel_id",
+    },
+    last_outcome: { type: "text", nullable: true, specName: "son_sonuc" },
+    last_result_at: {
+      type: "instant",
+      nullable: true,
+      specName: "son_sonuc_ani",
+    },
+    result_note: { type: "text", specName: "sonuc_notu" },
+    booking_type: { type: "text", nullable: true, specName: "randevu_turu" },
+    booking_id: { type: "text", nullable: true, specName: "randevu_id" },
+    close_reason: { type: "text", nullable: true, specName: "kapanis_nedeni" },
+    closed_at: { type: "instant", nullable: true, specName: "kapanis" },
+  },
+  description:
+    "A follow-up: the customer to call, the record it comes from, the day, the attempts, the responsible employee and the result.",
+});
+
 const item = defineTable({
   name: "reminder_item",
   prefix: PREFIX,
@@ -151,6 +216,8 @@ const REMINDER_TABLES = Object.freeze({
   decision,
   manual,
   task,
+  followupRule,
+  followup,
   item,
   state,
   schema: schemaTable(PREFIX),

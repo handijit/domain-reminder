@@ -1,5 +1,6 @@
 import type { TextOverrides } from "@handijitcom/app-kit";
 
+import type { FollowupOutcome, FollowupStatus } from "../../types/followup";
 import type { ReminderView, Severity } from "../../types/reminder";
 import type { TaskStatus } from "../../types/task";
 
@@ -45,6 +46,15 @@ const REMINDER_TEXTS = {
       "Bu türdeki görevi tamamlamak için bir sonuç notu yazın.",
     taskAlreadyOpen:
       "Bu kayıtta aynı türde açık bir görev var. Yeni görev açmak yerine onu güncelleyin ya da önce kapatın.",
+    followupNotFound:
+      "Takip bulunamadı. Başka bir yerde silinmiş olabilir; listeyi yenileyin.",
+    followupClosed: "Bu takip kapanmış; değiştirmek için önce yeniden açın.",
+    followupDayPast: "Bugünden sonraki bir gün seçin.",
+    followupTrigger: "Takip türünü listeden seçin.",
+    followupRuleNotFound:
+      "Takip kuralı bulunamadı. Silinmiş olabilir; listeyi yenileyin.",
+    followupRuleName: "Kurala bir ad yazın.",
+    followupNumber: "1 ile {max} arasında bir tam sayı yazın.",
   },
   sourceFailed:
     "“{rule}” kuralı denetlenemedi; bir sonraki denetimde yeniden denenecek.",
@@ -78,6 +88,32 @@ const REMINDER_TEXTS = {
     description:
       "Bir kayda bağlı ya da serbest görev eklemek için Yeni görev'i seçin.",
   },
+
+  // Follow-ups.
+  followupStatuses: {
+    open: "Aranacak",
+    contacted: "Arandı",
+    retry: "Tekrar ara",
+    booked: "Randevu verildi",
+    dismissed: "Vazgeçti",
+    closed: "Kapandı",
+  } satisfies Record<FollowupStatus, string>,
+  followupOutcomes: {
+    reached: "Ulaşıldı",
+    unreachable: "Ulaşılamadı",
+    booked: "Randevu verildi",
+    declined: "İstemiyor",
+  } satisfies Record<FollowupOutcome, string>,
+  followupResultTitle: "Arama sonucu · {name}",
+  followupResult: "Sonuç",
+  followupResultRequired: "Aramanın sonucunu seçin.",
+  followupNextDay: "Yeniden aranacak gün",
+  followupNextDayHints: {
+    reached: "Boş bırakırsanız takip bugünkü gününde listede kalır.",
+    unreachable: "Boş bırakırsanız kuraldaki gün sayısı kadar sonra aranır.",
+  },
+  followupNote: "Not",
+  followupSave: "Sonucu kaydet",
 
   // The inbox.
   panelTitle: "Hatırlatmalar",

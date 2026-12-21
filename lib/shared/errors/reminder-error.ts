@@ -47,6 +47,13 @@ const REFUSAL_CODES: Readonly<Record<ReminderRefusal, ReminderErrorCode>> =
     invalidKind: "INVALID",
     resultNoteRequired: "INVALID",
     taskAlreadyOpen: "CONFLICT",
+    followupNotFound: "NOT_FOUND",
+    followupClosed: "WRONG_STATUS",
+    followupDayPast: "INVALID",
+    followupTrigger: "INVALID",
+    followupRuleNotFound: "NOT_FOUND",
+    followupRuleName: "INVALID",
+    followupNumber: "INVALID",
   });
 
 /** True for a `ReminderError`, also one from another copy of the package or another process. */

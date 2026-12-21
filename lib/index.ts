@@ -45,6 +45,10 @@ export type {
   ReminderErrorCode,
   ReminderRefusal,
 } from "./shared/errors/reminder-error";
+export {
+  FOLLOWUP_LIVE_STATUSES,
+  FOLLOWUP_STATUS_TONES,
+} from "./shared/followup/status";
 export { dueLabel, isOverdue } from "./shared/inbox/due-label";
 export { normalizeQuery, normalizeTaskQuery } from "./shared/inbox/query";
 export type {
@@ -92,6 +96,26 @@ export type {
 } from "./shared/texts/reminder.texts";
 export { isReminderTarget } from "./shared/validation/target";
 export type { ReminderApi, ReminderMethod } from "./types/api";
+export type {
+  Followup,
+  FollowupCandidate,
+  FollowupCloseReason,
+  FollowupFindContext,
+  FollowupId,
+  FollowupInput,
+  FollowupOutcome,
+  FollowupPage,
+  FollowupQuery,
+  FollowupResult,
+  FollowupRule,
+  FollowupRuleId,
+  FollowupRuleInput,
+  FollowupRulePatch,
+  FollowupRuleSeed,
+  FollowupScanReport,
+  FollowupStatus,
+  FollowupTrigger,
+} from "./types/followup";
 export type {
   DecisionId,
   ManualReminderId,

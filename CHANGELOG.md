@@ -6,6 +6,28 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-22
+
+### Added
+
+- **The follow-up core**: customers to call again. `/sqlite`'s `createFollowupService` keeps the
+  rules over the triggers the engine registers (`FollowupTrigger`), scans them, and works each
+  follow-up through its calls: `result` (reached, unreachable, booked, declined), `postpone`,
+  `assign` (an employee, no user), `close`, `reopen`; the attempts are counted and the last
+  unanswered one closes it. One follow-up per rule, customer, source record and variant, held by a
+  unique index too, so a rescan never opens a second one.
+- A customer's life: `isSubjectActive` and `closeSubject` (deleted, consent withdrawn),
+  `moveSubject` (a merge, from domain-party's `onAccountMerge`) and `purgeSubject` (disposal).
+- Schema step 2: `reminder_followup_rule` and `reminder_followup`. The existing tables do not change.
+- `/react`: `FollowupResultDialog`. Pure entry: `FOLLOWUP_LIVE_STATUSES`, `FOLLOWUP_STATUS_TONES`,
+  the follow-up types, texts and refusals.
+
+### Changed
+
+- The optional `@handijitcom/ui` peer starts at 3.25 (it has `FormDialog`).
+- `/sqlite` also loads `@handijitcom/app-kit` and `@handijitcom/date`, which the package already
+  required.
+
 ## [2.0.0] - 2026-12-19
 
 ### Removed

@@ -11,6 +11,8 @@ describe("entries", () => {
     expect(Object.keys(pure).sort()).toEqual(
       [
         "DEFAULT_SETTINGS",
+        "FOLLOWUP_LIVE_STATUSES",
+        "FOLLOWUP_STATUS_TONES",
         "OVERDUE_STAGE",
         "REFUSAL_CODES",
         "REMINDER_ERROR_REVIVERS",
@@ -59,6 +61,7 @@ describe("entries", () => {
         "REMINDER_SCHEMA_STEPS",
         "REMINDER_SCHEMA_VERSION",
         "REMINDER_TABLES",
+        "createFollowupService",
         "createSqliteReminderStore",
         "createTaskService",
         "migrateReminderSchema",
