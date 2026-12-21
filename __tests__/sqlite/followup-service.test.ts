@@ -603,6 +603,29 @@ describe("a customer's merge and disposal", () => {
     }
   );
 
+  test.each(["declined", "closed", "postponed"] as const)(
+    "a follow-up %s on the card that goes is not called again",
+    (how) => {
+      const { found, followups, rule, of } = world();
+      rule();
+      found.list = [lapsed(1), lapsed(2)];
+      followups.scan();
+      const { id: followupId } = of(1);
+      if (how === "declined")
+        followups.result(followupId, 1, { outcome: "declined" });
+      else if (how === "closed") followups.close(followupId, 1);
+      else followups.postpone(followupId, 1, "2026-12-20");
+      // Worked on later, but nothing was decided there.
+      if (how !== "postponed")
+        followups.result(of(2).id, 1, { outcome: "unreachable" });
+      followups.moveSubject("practice.client", id(1), id(2));
+      found.list = [lapsed(2)];
+      expect(followups.scan()).toMatchObject({ added: 0, reopened: 0 });
+      expect(of(2).id).toBe(followupId);
+      expect(followups.list({ until: "2026-12-19" }).total).toBe(0);
+    }
+  );
+
   test("a source record that merged moves under its own customer", () => {
     const { followups, rule } = world();
     const { id: ruleId } = rule();

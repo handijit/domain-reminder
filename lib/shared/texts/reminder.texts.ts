@@ -83,6 +83,8 @@ const REMINDER_TEXTS = {
   taskReopen: "Yeniden aç",
   taskEdit: "Düzenle",
   taskClosedAt: "{when} kapandı",
+  taskMergedNote:
+    "Müşteri kayıtları birleştirildi; aynı görev birleşen kayıtta sürüyor.",
   taskEmpty: {
     title: "Görev yok",
     description:

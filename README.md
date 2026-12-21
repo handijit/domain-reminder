@@ -136,6 +136,11 @@ onAccountMerge: (fromId, toId) =>
   taken back when it finds the follow-up again; `attempts` and `manual` stay.
 - **Days.** `dueOn` is the first day, `nextOn` the day to call (moved by a postponement or an
   unanswered call); lists filter by `until`.
+- **Merge.** `moveSubject` is the one call for a merged record: it also moves the tasks, the own
+  reminders and the reminder decisions, in the same transaction. What either card had silenced
+  (done, snoozed, declined) stays silenced. A decision is found by its key, so a rule's candidate
+  key must hold the record's id (`account:<id>`) to follow it. Pass the engine's `taskKinds` when
+  it has `singleOpen` types. An engine without follow-ups makes the service with `triggers: []`.
 - **Failure.** A trigger that throws rolls back its own rule and is reported in `failed`.
 - **Screen.** `/react`'s `FollowupResultDialog` asks for the result, the day to call again and a
   note.

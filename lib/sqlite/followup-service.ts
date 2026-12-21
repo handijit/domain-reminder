@@ -35,8 +35,10 @@ import type {
   ReminderRefusal,
   ReminderTarget,
   ReminderTextOverrides,
+  TaskKindDefinition,
 } from "@handijitcom/domain-reminder";
 
+import { createReminderMerge } from "./subject-merge";
 import { REMINDER_TABLES } from "./tables";
 
 /** What `createFollowupService` takes. */
@@ -51,6 +53,11 @@ type FollowupServiceOptions = {
    * everyone.
    */
   isSubjectActive?: (subject: ReminderTarget) => boolean;
+  /**
+   * The engine's task types, as for `createTaskService`: `moveSubject` keeps one open task of a
+   * `singleOpen` type per record. Default none.
+   */
+  taskKinds?: readonly TaskKindDefinition[];
   /** The company's time zone, for "today". Default `Europe/Istanbul`. */
   timeZone?: string;
   /** The program's words over `REMINDER_TEXTS`. */
@@ -115,9 +122,15 @@ type FollowupService = {
   /** Closes every live one of a customer (deleted, consent withdrawn); answers how many. */
   closeSubject: (subject: ReminderTarget) => number;
   /**
-   * Moves every follow-up of a merged record to the one that stays, as the customer and as the
-   * source record; call it from domain-party's `onAccountMerge` or `onContactMerge`. Where both
-   * had the same follow-up, the one worked on last stays and the other is deleted (soft).
+   * Moves everything this package keeps about a merged record to the one that stays: the
+   * follow-ups (as the customer and as the source record), the tasks, the own reminders, and the
+   * decisions and inbox rows of the reminders whose key names it. The one call an engine makes
+   * from domain-party's `onAccountMerge` or `onContactMerge`.
+   *
+   * Where both had the same one: of two follow-ups a finished one stays, else the one worked on
+   * last; of two open
+   * tasks of a `singleOpen` type one is cancelled; a reminder done or snoozed on either side
+   * stays so. Answers how many rows moved and how many met one that was there.
    */
   moveSubject: (
     type: string,
@@ -236,6 +249,23 @@ const fromFollowup = (row: FollowupRow): Followup => ({
 const isLive = (row: FollowupRow): boolean =>
   FOLLOWUP_LIVE_STATUSES.includes(row.status);
 
+/**
+ * Which of two rows a merge keeps, the greater: one the user finished (booked, declined, closed
+ * by hand), so that nobody is called again; then the one worked on last; then one put off.
+ */
+const weightOf = (row: FollowupRow): string => {
+  const isFinished =
+    row.status === "booked" ||
+    row.status === "dismissed" ||
+    row.close_reason === "manual";
+  // Joined by a space, which sorts before every digit: an empty part is the least.
+  return [
+    isFinished ? "1" : "0",
+    row.last_result_at ?? "",
+    row.next_on > row.due_on ? row.next_on : "",
+  ].join(" ");
+};
+
 /** The key that is one per live row of a rule: its unique index, as a condition. */
 const KEY_SQL =
   "rule_id = ? AND subject_type = ? AND subject_id = ? AND anchor_type = ? AND anchor_id = ? AND variant = ?";
@@ -296,6 +326,7 @@ const createFollowupService = ({
   context,
   triggers,
   isSubjectActive = () => true,
+  taskKinds = [],
   timeZone = DEFAULT_TIME_ZONE,
   texts: overrides,
 }: FollowupServiceOptions): FollowupService => {
@@ -303,6 +334,8 @@ const createFollowupService = ({
   const texts = mergeTexts(REMINDER_TEXTS, overrides);
   const ruleStore = createStore<RuleRow>(context, REMINDER_TABLES.followupRule);
   const store = createStore<FollowupRow>(context, REMINDER_TABLES.followup);
+
+  const mergeReminders = createReminderMerge({ context, taskKinds, texts });
 
   const known = new Map<string, FollowupTrigger>();
   for (const trigger of triggers) {
@@ -708,7 +741,7 @@ const createFollowupService = ({
         throw new TypeError(
           "followups.moveSubject: a record cannot be moved to itself"
         );
-      const report = { moved: 0, merged: 0 };
+      const report = mergeReminders(type, fromId, toId, reason);
       for (const row of store.list({
         where:
           "(subject_type = ? AND subject_id = ?) OR (anchor_type = ? AND anchor_id = ?)",
@@ -735,10 +768,7 @@ const createFollowupService = ({
                 ],
               });
         if (same !== undefined) {
-          const goes =
-            (row.last_result_at ?? "") > (same.last_result_at ?? "")
-              ? same
-              : row;
+          const goes = weightOf(row) > weightOf(same) ? same : row;
           store.remove(goes.id, goes.version, { reason });
           report.merged += 1;
         }

@@ -460,7 +460,14 @@ const createReminderService = ({
         changes.updates.push(...change.updates);
         changes.decisions.push(...change.decisions);
       }
-      if (changes.inserts.length + changes.updates.length === 0) return;
+      if (
+        changes.inserts.length +
+          changes.updates.length +
+          changes.decisions.length ===
+        0
+      ) {
+        return;
+      }
       await store.apply(changes);
       report.inserted += changes.inserts.length;
       report.updated += changes.updates.length;

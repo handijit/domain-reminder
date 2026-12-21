@@ -13,6 +13,7 @@ describe("entries", () => {
         "DEFAULT_SETTINGS",
         "FOLLOWUP_LIVE_STATUSES",
         "FOLLOWUP_STATUS_TONES",
+        "MERGED_STAGE",
         "OVERDUE_STAGE",
         "REFUSAL_CODES",
         "REMINDER_ERROR_REVIVERS",

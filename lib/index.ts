@@ -28,6 +28,7 @@ export type {
 } from "./shared/engine/evaluate";
 export {
   decidedStatus,
+  MERGED_STAGE,
   reconcileManuals,
   reconcileRule,
 } from "./shared/engine/reconcile";

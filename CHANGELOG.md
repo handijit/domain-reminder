@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-22
+
+### Added
+
+- `FollowupService.moveSubject` moves everything the package keeps about a merged record in the one
+  call: beside the follow-ups, the tasks, the own reminders, and the decisions and inbox rows of
+  the reminders whose key names the record. A reminder done or snoozed on either side stays so,
+  whatever day the merged record's reminder has; of two open tasks of a `singleOpen` type one is
+  cancelled with a note (the new `taskKinds` option). `MERGED_STAGE`, the text `taskMergedNote`.
+
+### Fixed
+
+- Of two follow-ups that meet in a merge, one the user finished (booked, declined, closed by hand)
+  stays even when the other was called later: a customer who said no is not called again.
+
 ## [2.1.0] - 2026-12-22
 
 ### Added

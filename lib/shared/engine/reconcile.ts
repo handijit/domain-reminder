@@ -24,6 +24,12 @@ type DecidedStatus = {
   closedAt: string | null;
 };
 
+/**
+ * The stage of a silencing decision whose record was merged into another: it holds for whatever
+ * day and stage the next evaluation finds, which then settles it there.
+ */
+const MERGED_STAGE = "merged";
+
 const OPEN: DecidedStatus = {
   status: "open",
   snoozedUntil: null,
@@ -36,7 +42,8 @@ const same = (a: unknown, b: unknown): boolean =>
 /**
  * The status a decision gives a reminder now: a status holds for the due day it was decided
  * on (a date reminder whose day moved starts over), a snooze also for its stage and only until
- * its time (a new stage or the time wakes it), `done` holds across stages.
+ * its time (a new stage or the time wakes it), `done` holds across stages. One left by a merge
+ * (`MERGED_STAGE`) holds for any day and stage.
  */
 const decidedStatus = (
   decision: ReminderDecision | undefined,
@@ -45,7 +52,9 @@ const decidedStatus = (
   now: string
 ): DecidedStatus => {
   if (decision === undefined) return OPEN;
-  if (kind !== "threshold" && decision.dueDay !== item.dueDay) return OPEN;
+  const isMerged = decision.stage === MERGED_STAGE;
+  if (!isMerged && kind !== "threshold" && decision.dueDay !== item.dueDay)
+    return OPEN;
   if (decision.status === "done") {
     return { status: "done", snoozedUntil: null, closedAt: decision.closedAt };
   }
@@ -53,7 +62,7 @@ const decidedStatus = (
     decision.status === "snoozed" &&
     decision.snoozedUntil !== null &&
     decision.snoozedUntil > now &&
-    decision.stage === item.stage
+    (isMerged || decision.stage === item.stage)
   ) {
     return {
       status: "snoozed",
@@ -124,7 +133,8 @@ const reopened = (decision: ReminderDecision): DecisionWrite => ({
  * - a decision made on another computer (done, snoozed, reopened, a note) reaches the row;
  * - an open or snoozed reminder whose candidate is gone is resolved, and so is a done threshold
  *   reminder, so that the next time the limit is crossed it opens again: its decision goes back
- *   to open (the note stays).
+ *   to open (the note stays);
+ * - a decision left by a merge settles on the day found, or goes back to open when nothing is.
  */
 const reconcileRule = (
   rule: RuleView,
@@ -145,6 +155,16 @@ const reconcileRule = (
     const decision = decisionOf.get(item.key);
     const decided = decidedStatus(decision, item, rule.kind, now);
     const note = decision?.note ?? "";
+    if (decision?.stage === MERGED_STAGE) {
+      result.decisions.push({
+        ruleId: rule.id,
+        key: item.key,
+        dueDay: item.dueDay,
+        stage: item.stage,
+        note,
+        ...decided,
+      });
+    }
     if (row === undefined) {
       result.inserts.push({
         ...freshFields(item, decided, note, now),
@@ -204,7 +224,16 @@ const reconcileRule = (
     const decision = decisionOf.get(row.key);
     if (decision !== undefined && decision.status !== "open") {
       result.decisions.push(reopened(decision));
+      decisionOf.delete(row.key);
     }
+  }
+  for (const decision of decisionOf.values()) {
+    if (
+      rule.enabled &&
+      decision.stage === MERGED_STAGE &&
+      !kept.has(decision.key)
+    )
+      result.decisions.push(reopened(decision));
   }
   return result;
 };
@@ -314,6 +343,7 @@ export {
   decidedStatus,
   manualFields,
   manualStatus,
+  MERGED_STAGE,
   reconcileManuals,
   reconcileRule,
 };
