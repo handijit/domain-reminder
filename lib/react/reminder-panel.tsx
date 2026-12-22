@@ -155,6 +155,7 @@ const ReminderRow = ({
       <div className="hd-reminders__actions">
         {onOpen !== undefined && reminder.target !== null && (
           <Button
+            type="button"
             size={UISize.SMALL}
             variant={UIVariant.GHOST}
             onClick={() => {
@@ -170,6 +171,7 @@ const ReminderRow = ({
               label={fillText(texts.snoozeFor, { title: reminder.title })}
               trigger={
                 <WriteButton
+                  type="button"
                   size={UISize.SMALL}
                   variant={UIVariant.SECONDARY}
                   disabled={isBusy}
@@ -188,6 +190,7 @@ const ReminderRow = ({
               )}
             />
             <WriteButton
+              type="button"
               size={UISize.SMALL}
               variant={UIVariant.SECONDARY}
               disabled={isBusy}
@@ -200,6 +203,7 @@ const ReminderRow = ({
           </>
         ) : (
           <WriteButton
+            type="button"
             size={UISize.SMALL}
             variant={UIVariant.SECONDARY}
             disabled={isBusy}
@@ -212,6 +216,7 @@ const ReminderRow = ({
         )}
         {canRemove && reminder.ruleId === "" && (
           <WriteButton
+            type="button"
             size={UISize.SMALL}
             variant={UIVariant.GHOST}
             disabled={isBusy}
@@ -361,6 +366,7 @@ const ReminderPanel = ({
         </div>
         {onAdd !== undefined && (
           <WriteButton
+            type="button"
             size={UISize.SMALL}
             variant={UIVariant.SECONDARY}
             onClick={onAdd}
@@ -381,6 +387,7 @@ const ReminderPanel = ({
           title={texts.loadFailed}
           action={
             <Button
+              type="button"
               size={UISize.SMALL}
               variant={UIVariant.SECONDARY}
               onClick={() => {
@@ -431,6 +438,7 @@ const ReminderPanel = ({
       {!loadFailed && items.length > 0 && items.length < total && (
         <div className="hd-reminders__more">
           <Button
+            type="button"
             size={UISize.SMALL}
             variant={UIVariant.SECONDARY}
             onClick={loadMore}

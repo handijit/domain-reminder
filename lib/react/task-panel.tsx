@@ -317,6 +317,7 @@ const TaskPanel = ({
         </div>
         {!isAdding && (
           <WriteButton
+            type="button"
             size={UISize.SMALL}
             variant={UIVariant.SECONDARY}
             onClick={() => {
@@ -355,6 +356,7 @@ const TaskPanel = ({
           title={texts.loadFailed}
           action={
             <Button
+              type="button"
               size={UISize.SMALL}
               variant={UIVariant.SECONDARY}
               onClick={() => {
@@ -429,6 +431,7 @@ const TaskPanel = ({
                 <div className="hd-reminders__actions">
                   {onOpen !== undefined && task.target !== null && (
                     <Button
+                      type="button"
                       size={UISize.SMALL}
                       variant={UIVariant.GHOST}
                       onClick={() => {
@@ -441,6 +444,7 @@ const TaskPanel = ({
                   {isOpen ? (
                     <>
                       <WriteButton
+                        type="button"
                         size={UISize.SMALL}
                         variant={UIVariant.GHOST}
                         onClick={() => {
@@ -450,6 +454,7 @@ const TaskPanel = ({
                         {texts.taskCancel}
                       </WriteButton>
                       <WriteButton
+                        type="button"
                         size={UISize.SMALL}
                         variant={UIVariant.SECONDARY}
                         onClick={() => {
@@ -461,6 +466,7 @@ const TaskPanel = ({
                     </>
                   ) : (
                     <WriteButton
+                      type="button"
                       size={UISize.SMALL}
                       variant={UIVariant.SECONDARY}
                       onClick={() => {
