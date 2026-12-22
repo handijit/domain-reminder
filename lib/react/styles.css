@@ -9,7 +9,7 @@
 .hd-reminders {
   display: flex;
   flex-direction: column;
-  gap: var(--hd-space-3);
+  gap: var(--hd-space-4);
   min-height: 0;
   color: var(--hd-text);
 }
@@ -47,7 +47,8 @@
   padding: 0;
   overflow: auto;
   border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius-md);
+  /* A list inside the page's card, not a card of its own. */
+  border-radius: var(--hd-radius-sm);
   background: var(--hd-bg-surface);
   list-style: none;
 }

@@ -136,6 +136,24 @@ describe("TaskPanel", () => {
     expect(await violationsInBothThemes()).toEqual([]);
   });
 
+  test("leaves the primary button to the page; only its open form has one", async () => {
+    const { service } = setup({ rules: [] });
+    await service.addTask({ title: "Ara", dueDate: "2026-11-13" });
+    const { container } = render(<TaskPanel api={service} now={NOW} />);
+    const primaries = (): string[] =>
+      Array.from(container.querySelectorAll('[class*="ui-button--primary"]'))
+        // The result dialog is in the page, closed.
+        .filter((button) => button.closest("dialog") === null)
+        .map((button) => button.textContent ?? "");
+    await screen.findByText("Ara");
+    expect(screen.getByRole("button", { name: T.taskComplete })).toBeTruthy();
+    expect(primaries()).toEqual([]);
+    // Without assignees nobody can be assigned: a row does not say "unassigned".
+    expect(screen.queryByText(T.taskUnassigned)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: T.newTask }));
+    expect(primaries()).toEqual([T.save]);
+  });
+
   test("an empty list, a failed load and a refused save", async () => {
     let fail = true;
     const api = {

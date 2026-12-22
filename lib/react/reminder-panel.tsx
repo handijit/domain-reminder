@@ -188,7 +188,7 @@ const ReminderRow = ({
             />
             <Button
               size={UISize.SMALL}
-              variant={UIVariant.PRIMARY}
+              variant={UIVariant.SECONDARY}
               disabled={isBusy}
               onClick={() => {
                 act(id, () => api.done(id));
@@ -361,7 +361,7 @@ const ReminderPanel = ({
         {onAdd !== undefined && (
           <Button
             size={UISize.SMALL}
-            variant={UIVariant.PRIMARY}
+            variant={UIVariant.SECONDARY}
             onClick={onAdd}
           >
             {texts.newReminder}

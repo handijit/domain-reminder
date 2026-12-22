@@ -62,7 +62,7 @@ type TaskPanelProps = {
   api: TaskPanelApi;
   /** Only the tasks of this record, and new tasks are about it (its detail screen). */
   target?: ReminderTarget;
-  /** The users a task can be assigned to; without them there is no assignee field. */
+  /** The users a task can be assigned to; without them there is no assignee field, and no "unassigned" on a row. */
   assignees?: readonly TaskAssignee[];
   /** Opens the record a task is about; without it there is no "open" button. */
   onOpen?: (task: Task) => void;
@@ -211,6 +211,7 @@ const TaskForm = ({
  * The task list (the service engine's `messaging.task`): open, done, cancelled and all tasks, a Turkish-folded search, a
  * new task form, and per task: complete or cancel with a result note, reopen, open the record.
  * A due date that has passed is marked; a refused action says why and keeps the list.
+ * The page keeps its one primary button: the panel's own is only the open form's "Kaydet".
  */
 const TaskPanel = ({
   api,
@@ -306,7 +307,7 @@ const TaskPanel = ({
         </div>
         <Button
           size={UISize.SMALL}
-          variant={UIVariant.PRIMARY}
+          variant={UIVariant.SECONDARY}
           onClick={() => {
             setAdding(true);
           }}
@@ -391,9 +392,12 @@ const TaskPanel = ({
                         ? texts.taskNoDueDate
                         : formatDay(task.dueDate)}
                     </Badge>
-                    <span className="hd-reminders__rule">
-                      {nameOf(task.assigneeUserId)}
-                    </span>
+                    {(assignees !== undefined ||
+                      task.assigneeUserId !== null) && (
+                      <span className="hd-reminders__rule">
+                        {nameOf(task.assigneeUserId)}
+                      </span>
+                    )}
                     {!isOpen && <span>{texts.taskStatuses[task.status]}</span>}
                   </div>
                   {task.description !== "" && (
@@ -435,7 +439,7 @@ const TaskPanel = ({
                       </Button>
                       <Button
                         size={UISize.SMALL}
-                        variant={UIVariant.PRIMARY}
+                        variant={UIVariant.SECONDARY}
                         onClick={() => {
                           setClosing({ task, status: "done" });
                         }}

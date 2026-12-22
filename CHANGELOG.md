@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-22
+
+### Fixed
+
+- `TaskPanel` and `ReminderPanel` leave the one primary button to the page: "Yeni görev", "Yeni
+  hatırlatma" and the rows' actions are secondary; only the open task form's "Kaydet" is primary.
+- `TaskPanel` without `assignees` no longer says "Atanmadı" on every row.
+- The panels keep the page rhythm between the toolbar and the list, and the list has the small
+  corner of a frame inside a card.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added
