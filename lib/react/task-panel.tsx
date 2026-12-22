@@ -6,6 +6,7 @@ import {
   formatDay,
   todayIso,
 } from "@handijitcom/app-kit";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import { isServiceError, nowUtc } from "@handijitcom/data";
 import type {
   ReminderTexts,
@@ -199,9 +200,13 @@ const TaskForm = ({
         <Button type="button" variant={UIVariant.SECONDARY} onClick={onCancel}>
           {texts.cancel}
         </Button>
-        <Button type="submit" variant={UIVariant.PRIMARY} isLoading={isSaving}>
+        <WriteButton
+          type="submit"
+          variant={UIVariant.PRIMARY}
+          isLoading={isSaving}
+        >
           {texts.save}
-        </Button>
+        </WriteButton>
       </div>
     </form>
   );
@@ -305,7 +310,7 @@ const TaskPanel = ({
             }}
           />
         </div>
-        <Button
+        <WriteButton
           size={UISize.SMALL}
           variant={UIVariant.SECONDARY}
           onClick={() => {
@@ -313,7 +318,7 @@ const TaskPanel = ({
           }}
         >
           {texts.newTask}
-        </Button>
+        </WriteButton>
       </div>
       {isAdding && (
         <TaskForm
@@ -428,7 +433,7 @@ const TaskPanel = ({
                   )}
                   {isOpen ? (
                     <>
-                      <Button
+                      <WriteButton
                         size={UISize.SMALL}
                         variant={UIVariant.GHOST}
                         onClick={() => {
@@ -436,8 +441,8 @@ const TaskPanel = ({
                         }}
                       >
                         {texts.taskCancel}
-                      </Button>
-                      <Button
+                      </WriteButton>
+                      <WriteButton
                         size={UISize.SMALL}
                         variant={UIVariant.SECONDARY}
                         onClick={() => {
@@ -445,10 +450,10 @@ const TaskPanel = ({
                         }}
                       >
                         {texts.taskComplete}
-                      </Button>
+                      </WriteButton>
                     </>
                   ) : (
-                    <Button
+                    <WriteButton
                       size={UISize.SMALL}
                       variant={UIVariant.SECONDARY}
                       onClick={() => {
@@ -456,7 +461,7 @@ const TaskPanel = ({
                       }}
                     >
                       {texts.taskReopen}
-                    </Button>
+                    </WriteButton>
                   )}
                 </div>
               </li>

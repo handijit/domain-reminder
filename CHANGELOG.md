@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-22
+
+### Fixed
+
+- While the program is read-only (app-kit's `ReadOnlyProvider`), `TaskPanel`, `ReminderPanel` and
+  `ReminderForm` grey every button that writes and say why; opening a record and searching stay open.
+
 ## [2.2.1] - 2026-12-22
 
 ### Fixed

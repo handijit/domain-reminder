@@ -1,8 +1,10 @@
+import { ReadOnlyProvider } from "@handijitcom/app-kit/react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { reminderError, REMINDER_TEXTS as T } from "../../lib/index";
-import { TaskPanel } from "../../lib/react";
+import { ReminderPanel, TaskPanel } from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { id, setup } from "../support/setup";
 
@@ -152,6 +154,42 @@ describe("TaskPanel", () => {
     expect(screen.queryByText(T.taskUnassigned)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: T.newTask }));
     expect(primaries()).toEqual([T.save]);
+  });
+
+  test("while the program is read-only every write is greyed, opening stays", async () => {
+    const { service } = setup({ rules: [] });
+    await service.addTask({
+      title: "Ara",
+      target: { type: "party.account", id: id(5) },
+    });
+    const done = await service.addTask({ title: "Bitti" });
+    await service.completeTask(done.id, done.version);
+    await service.add({ title: "Not", dueAt: "2026-11-12T06:00:00.000Z" });
+    const inReadOnly = (panel: ReactElement) =>
+      render(
+        <ReadOnlyProvider notice={{ message: "x", tooltip: "Yalnız okunur" }}>
+          {panel}
+        </ReadOnlyProvider>
+      );
+    const isGreyed = (name: string) =>
+      (screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
+    const tasks = inReadOnly(
+      <TaskPanel api={service} now={NOW} onOpen={() => undefined} />
+    );
+    await screen.findByText("Ara");
+    for (const name of [T.newTask, T.taskCancel, T.taskComplete])
+      expect(isGreyed(name), name).toBe(true);
+    expect(isGreyed(T.open)).toBe(false);
+    fireEvent.click(screen.getByRole("radio", { name: T.taskStatuses.done }));
+    await screen.findByText("Bitti");
+    expect(isGreyed(T.taskReopen)).toBe(true);
+    tasks.unmount();
+    inReadOnly(
+      <ReminderPanel api={service} now={NOW} onAdd={() => undefined} />
+    );
+    await screen.findByText("Not");
+    for (const name of [T.newReminder, T.snooze, T.done, T.remove])
+      expect(isGreyed(name), name).toBe(true);
   });
 
   test("an empty list, a failed load and a refused save", async () => {

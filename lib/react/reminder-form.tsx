@@ -1,4 +1,5 @@
 import { DEFAULT_TIME_ZONE, todayIso } from "@handijitcom/app-kit";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import { isCalendarDate, nowUtc, toInstant } from "@handijitcom/data";
 import type {
   OwnReminderInput,
@@ -175,9 +176,13 @@ const ReminderForm = ({
             {texts.cancel}
           </Button>
         )}
-        <Button type="submit" variant={UIVariant.PRIMARY} isLoading={isSaving}>
+        <WriteButton
+          type="submit"
+          variant={UIVariant.PRIMARY}
+          isLoading={isSaving}
+        >
           {texts.save}
-        </Button>
+        </WriteButton>
       </div>
     </form>
   );

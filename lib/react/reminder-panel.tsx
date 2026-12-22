@@ -3,6 +3,7 @@ import {
   fillText,
   formatDateTime,
 } from "@handijitcom/app-kit";
+import { WriteButton } from "@handijitcom/app-kit/react";
 import { nowUtc } from "@handijitcom/data";
 import type {
   ReminderTexts,
@@ -168,13 +169,13 @@ const ReminderRow = ({
             <Menu
               label={fillText(texts.snoozeFor, { title: reminder.title })}
               trigger={
-                <Button
+                <WriteButton
                   size={UISize.SMALL}
                   variant={UIVariant.SECONDARY}
                   disabled={isBusy}
                 >
                   {texts.snooze}
-                </Button>
+                </WriteButton>
               }
               items={snoozePresets(now, notifyTime, texts, timeZone).map(
                 (preset) => ({
@@ -186,7 +187,7 @@ const ReminderRow = ({
                 })
               )}
             />
-            <Button
+            <WriteButton
               size={UISize.SMALL}
               variant={UIVariant.SECONDARY}
               disabled={isBusy}
@@ -195,10 +196,10 @@ const ReminderRow = ({
               }}
             >
               {texts.done}
-            </Button>
+            </WriteButton>
           </>
         ) : (
-          <Button
+          <WriteButton
             size={UISize.SMALL}
             variant={UIVariant.SECONDARY}
             disabled={isBusy}
@@ -207,10 +208,10 @@ const ReminderRow = ({
             }}
           >
             {texts.reopen}
-          </Button>
+          </WriteButton>
         )}
         {canRemove && reminder.ruleId === "" && (
-          <Button
+          <WriteButton
             size={UISize.SMALL}
             variant={UIVariant.GHOST}
             disabled={isBusy}
@@ -221,7 +222,7 @@ const ReminderRow = ({
             }}
           >
             {texts.remove}
-          </Button>
+          </WriteButton>
         )}
       </div>
     </li>
@@ -359,13 +360,13 @@ const ReminderPanel = ({
           />
         </div>
         {onAdd !== undefined && (
-          <Button
+          <WriteButton
             size={UISize.SMALL}
             variant={UIVariant.SECONDARY}
             onClick={onAdd}
           >
             {texts.newReminder}
-          </Button>
+          </WriteButton>
         )}
       </div>
       {actionError !== null && (
