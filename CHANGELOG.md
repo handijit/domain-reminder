@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-22
+
+### Fixed
+
+- `TaskPanel` takes its "Yeni görev" button away while the form is open, where pressing it did nothing, and puts the
+  caret in the title.
+
 ## [2.2.2] - 2026-12-22
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-reminder",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "Reminders and tasks for Han Dijit desktop programs: date, threshold and recurring rules over the program's own queries, synced decisions and own reminders, typed tasks with an assignee, a due date and a required result note, follow-ups of customers to call again (rules over the program's own triggers, attempts, postponing, results), a daily desktop digest, reminder_ tables on SQLite, an Electron notifier and React panels. Offline.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",

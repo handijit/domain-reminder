@@ -104,6 +104,10 @@ describe("TaskPanel", () => {
     });
     // A new task about the record; Cancel closes the form without saving.
     fireEvent.click(screen.getByRole("button", { name: T.newTask }));
+    expect(screen.queryByRole("button", { name: T.newTask })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("textbox", { name: T.taskTitle })
+    );
     fireEvent.click(screen.getByRole("button", { name: T.cancel }));
     fireEvent.click(screen.getByRole("button", { name: T.newTask }));
     fireEvent.click(screen.getByRole("button", { name: T.save }));

@@ -34,7 +34,7 @@ import {
   UIVariant,
 } from "@handijitcom/ui";
 import type { FormEvent, ReactElement } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { attempt } from "./attempt";
 import { errorText, useReminderTexts } from "./texts-context";
@@ -105,6 +105,11 @@ const TaskForm = ({
   const [dateError, setDateError] = useState<string | undefined>();
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  // The button that opened it is gone: the caret goes to the title.
+  useEffect(() => {
+    form.current?.querySelector("input")?.focus();
+  }, []);
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
@@ -141,7 +146,7 @@ const TaskForm = ({
   ];
 
   return (
-    <form className="hd-reminder-form" onSubmit={submit} noValidate>
+    <form ref={form} className="hd-reminder-form" onSubmit={submit} noValidate>
       <Field label={texts.taskTitle} error={titleError} isRequired>
         {(props) => (
           <Input
@@ -310,15 +315,17 @@ const TaskPanel = ({
             }}
           />
         </div>
-        <WriteButton
-          size={UISize.SMALL}
-          variant={UIVariant.SECONDARY}
-          onClick={() => {
-            setAdding(true);
-          }}
-        >
-          {texts.newTask}
-        </WriteButton>
+        {!isAdding && (
+          <WriteButton
+            size={UISize.SMALL}
+            variant={UIVariant.SECONDARY}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            {texts.newTask}
+          </WriteButton>
+        )}
       </div>
       {isAdding && (
         <TaskForm
