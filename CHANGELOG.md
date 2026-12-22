@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.5] - 2026-12-22
+
+### Changed
+
+- `@handijitcom/app-kit` 8 is accepted beside 7: nothing this package uses changed in it.
+
 ## [2.2.4] - 2026-12-22
 
 ### Fixed
